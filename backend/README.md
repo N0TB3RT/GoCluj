@@ -67,8 +67,39 @@ names are ignored). Missing/wrong token or unset server token gives 401.
 
 - `GET /api/events?limit=20&offset=0` (limit 1..100, offset >= 0): upcoming events only
   (`coalesce(end_at, start_at) >= now()`), ordered by `start_at, id`.
+- Optional filters combine with AND; matching categories within a repeated `category` parameter
+  combine with OR. `category` values are the official eight names listed below.
+- `today=true` selects events overlapping today's calendar day in `Europe/Bucharest`.
+- `weekend=true` selects events overlapping the Saturday–Sunday interval containing today when
+  today is Saturday/Sunday, or the next Saturday–Sunday interval otherwise.
+- `date_from` and `date_to` accept inclusive ISO dates (`YYYY-MM-DD`) in `Europe/Bucharest`.
+  An event matches when its interval overlaps the requested date range. Only one date mode
+  (`today`, `weekend`, or the `date_from`/`date_to` range) may be supplied; conflicting modes and
+  reversed date ranges return 422.
+- `free=true|false` filters `is_free` exactly; events whose `is_free` is null match neither value.
+- Filters are applied before pagination, so `total` is the count after all filters.
+- Example: `GET /api/events?category=Party&category=Festival&free=true&limit=10&offset=0`.
 - `GET /api/events/{id}`: one event (past events included), or 404 `{"detail": "Event not found"}`.
-- `GET /api/categories`: all categories ordered by id.
+- `GET /api/categories`: the eight official categories, ordered by id and returned even when no
+  upcoming event uses them. Noncanonical category rows are not exposed.
+
+The filters and total-count query execute in PostgreSQL. A performance test seeds 5,000 upcoming
+events, exercises a combined category/date/free query, and asserts the median of three warmed
+requests is below 300 ms. Run it with
+`docker compose run --rm --no-deps backend pytest -q -s tests/test_events_performance.py`.
+The latest local Docker/PostgreSQL 15 run measured a 7.2 ms median endpoint response; the
+corresponding count query took 2.6 ms in `EXPLAIN ANALYZE`. These local measurements are not a
+production SLA and should be repeated against deployment-scale data.
+
+The event response and ingest models are Pydantic schemas exposed in `/docs`. Source and image
+URLs must use HTTP(S), timestamps must include an offset, coordinates must be within valid
+latitude/longitude ranges, and `end_at` cannot precede `start_at`. Optional fields retain their
+existing nullability. Unknown ingest category names are ignored.
+
+Official categories:
+
+`Party`, `Festival`, `Târg / Expoziție`, `Tech & Meetups`, `Eveniment Local`, `Cultură`, `Sport`,
+`Altele`.
 
 ```json
 {

@@ -1,5 +1,9 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
+import app.routers.events as events_router
+from app.models import Category
+from app.schemas.category import CATEGORY_NAMES
 from tests.test_ingest import URL, make_event
 
 
@@ -50,6 +54,110 @@ def test_ordering_pagination_and_total(client, auth):
     assert [e["title"] for e in page["items"]] == ["T0"]
 
 
+def test_category_and_free_filters_preserve_pagination_total(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event("party", title="Party", categories=["Party"], is_free=True),
+        make_event("festival", title="Festival", categories=["Festival"], is_free=False),
+        make_event("sport", title="Sport", categories=["Sport"], is_free=False),
+        make_event("unknown-free", title="Unknown", categories=["Unknown"], is_free=None),
+    )
+
+    page = client.get(
+        "/api/events",
+        params=[("category", "Party"), ("category", "Festival"), ("limit", "1")],
+    ).json()
+    assert page["total"] == 2
+    assert len(page["items"]) == 1
+    assert page["items"][0]["title"] == "Party"
+
+    free = client.get("/api/events?free=true").json()
+    assert [event["title"] for event in free["items"]] == ["Party"]
+    paid = client.get("/api/events?free=false").json()
+    assert {event["title"] for event in paid["items"]} == {"Festival", "Sport"}
+
+
+def test_today_and_weekend_filters_use_bucharest_calendar(client, auth, monkeypatch):
+    bucharest = ZoneInfo("Europe/Bucharest")
+    saturday = datetime(2030, 7, 6, tzinfo=bucharest)
+    sunday = datetime(2030, 7, 7, tzinfo=bucharest)
+    monday = datetime(2030, 7, 8, tzinfo=bucharest)
+
+    def event_at(external_id, title, start, end):
+        return make_event(
+            external_id,
+            title=title,
+            start_at=start.isoformat(),
+            end_at=end.isoformat(),
+        )
+
+    ingest(
+        client,
+        auth,
+        event_at("saturday", "Saturday", saturday.replace(hour=11), saturday.replace(hour=13)),
+        event_at("sunday", "Sunday", sunday.replace(hour=12), sunday.replace(hour=13)),
+        event_at("monday", "Monday", monday, monday.replace(hour=1)),
+    )
+
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2030, 7, 6, 12, tzinfo=tz)
+
+    monkeypatch.setattr(events_router, "datetime", FrozenDateTime)
+
+    today = client.get("/api/events?today=true").json()
+    assert [event["title"] for event in today["items"]] == ["Saturday"]
+
+    weekend = client.get("/api/events?weekend=true").json()
+    assert {event["title"] for event in weekend["items"]} == {"Saturday", "Sunday"}
+
+
+def test_date_range_includes_overlapping_events_and_rejects_conflicts(client, auth):
+    bucharest = ZoneInfo("Europe/Bucharest")
+    date_from = datetime.now(bucharest).date() + timedelta(days=3)
+    overnight_start = datetime.combine(
+        date_from - timedelta(days=1), time(23), tzinfo=bucharest
+    )
+    overnight_end = datetime.combine(date_from, time(1), tzinfo=bucharest)
+    in_range_start = datetime.combine(date_from, time(12), tzinfo=bucharest)
+    in_range_end = datetime.combine(date_from, time(13), tzinfo=bucharest)
+    next_day_start = datetime.combine(date_from + timedelta(days=1), time.min, tzinfo=bucharest)
+
+    ingest(
+        client,
+        auth,
+        make_event(
+            "overnight",
+            title="Overnight",
+            start_at=overnight_start.isoformat(),
+            end_at=overnight_end.isoformat(),
+        ),
+        make_event(
+            "in-range",
+            title="In range",
+            start_at=in_range_start.isoformat(),
+            end_at=in_range_end.isoformat(),
+        ),
+        make_event(
+            "next-day",
+            title="Next day",
+            start_at=next_day_start.isoformat(),
+            end_at=(next_day_start + timedelta(hours=1)).isoformat(),
+        ),
+    )
+
+    params = {"date_from": date_from.isoformat(), "date_to": date_from.isoformat()}
+    page = client.get("/api/events", params=params).json()
+    assert {event["title"] for event in page["items"]} == {"Overnight", "In range"}
+
+    assert client.get("/api/events?today=true&weekend=true").status_code == 422
+    assert client.get(
+        "/api/events?date_from=2030-07-08&date_to=2030-07-07"
+    ).status_code == 422
+
+
 def test_limit_and_offset_validation(client):
     assert client.get("/api/events?limit=0").status_code == 422
     assert client.get("/api/events?limit=101").status_code == 422
@@ -83,11 +191,45 @@ def test_detail_404(client):
     assert response.json() == {"detail": "Event not found"}
 
 
-def test_categories_list(client):
-    response = client.get("/api/categories")
-    assert response.status_code == 200
-    items = response.json()
-    assert len(items) == 8
-    assert [c["id"] for c in items] == sorted(c["id"] for c in items)
-    assert items[0]["name"] == "Party"
-    assert items[-1]["name"] == "Altele"
+def test_categories_list_serves_official_catalog_independent_of_event_usage(client, db_session):
+    noncanonical = Category(name="Retired")
+    db_session.add(noncanonical)
+    db_session.commit()
+
+    try:
+        response = client.get("/api/categories")
+        assert response.status_code == 200
+        items = response.json()
+        assert [category["name"] for category in items] == list(CATEGORY_NAMES)
+        assert [c["id"] for c in items] == sorted(c["id"] for c in items)
+        assert items[0]["name"] == "Party"
+        assert items[-1]["name"] == "Altele"
+    finally:
+        db_session.delete(noncanonical)
+        db_session.commit()
+
+
+def test_openapi_documents_event_schema_and_filters(client):
+    openapi = client.get("/openapi.json").json()
+    schemas = openapi["components"]["schemas"]
+    event_schema = schemas["EventOut"]
+
+    assert event_schema["title"] == "Event"
+    assert {"title", "description", "start_at", "end_at", "venue", "price_text", "is_free",
+            "categories", "image_url", "source_name", "source_url"} <= set(
+                event_schema["properties"]
+            )
+    assert event_schema["properties"]["source_url"]["format"] == "uri"
+    assert event_schema["properties"]["categories"]["items"]["$ref"].endswith("/CategoryName")
+    assert schemas["CategoryName"]["enum"] == list(CATEGORY_NAMES)
+    ingest_categories = schemas["EventIngest"]["properties"]["categories"]
+    assert ingest_categories["items"]["$ref"].endswith("/CategoryName")
+
+    parameters = {
+        parameter["name"]: parameter
+        for parameter in openapi["paths"]["/api/events"]["get"]["parameters"]
+    }
+    assert {"category", "today", "weekend", "date_from", "date_to", "free"} <= set(parameters)
+    date_schema = parameters["date_from"]["schema"]
+    assert any(option.get("format") == "date" for option in date_schema["anyOf"])
+    assert client.get("/api/events?category=Unknown").status_code == 422
