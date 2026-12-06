@@ -193,7 +193,7 @@ Everything runs as docker compose services on one host, with no queues. Social u
 - **Event:** title, description, start/end, venue (name, address, lat/lng), price text, `is_free`, categories (many), image URL, `source_name`, `source_url`.
 - **User:** email, unique `username`, display name, interests (categories), and a `going_visibility` setting (`friends` | `private`).
 - Write these as Pydantic schemas, visible in OpenAPI `/docs`.
-- Categories: Party, Festival, Târg / Expoziție, Tech & Meetups, Eveniment Local, Cultură, Sport, Altele.
+- Categories: Party, Festival, Târg / Expoziție, Tech & Meetups, Eveniment Local, Concert, Cultură, Sport, Altele.
 - **DoD:** the schemas are merged and all teams have reviewed them.
 
 ### 4.3 DevOps

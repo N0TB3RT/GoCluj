@@ -34,7 +34,7 @@ def test_make_event_normalizes():
     assert event["start_at"].startswith("2099-11-06T22:00:00+02:00")
     assert event["is_free"] is True
     assert event["venue"]["name"] == "Club Form"
-    assert event["categories"] == []
+    assert event["categories"] == ["Party", "Concert"]
 
 
 def test_make_event_invalid_returns_none():

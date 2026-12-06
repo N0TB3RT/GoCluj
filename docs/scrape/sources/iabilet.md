@@ -88,7 +88,7 @@ The breadcrumb is a second JSON-LD block (`BreadcrumbList`), not returned by `ex
 | `image_url` | JSON-LD `image` | 506x716 poster, used on cards. Never rewritten (signed URL). |
 | `image_url_large` | `og:image` meta | Fit-in 1200x1200 banner, used on the detail page; the frontend falls back to `image_url`. |
 | `source_category` | breadcrumb position 2 (`breadcrumb_name`) | Minus the suffix ` în Cluj-Napoca`, e.g. `Party`, `Rock`, `Clasica si Balet`. |
-| `categories` | – | Empty until DATA-03. |
+| `categories` | `tagging.tag` | Set by DATA-03 tagging from title, description and `source_category` (breadcrumb label). |
 
 ## 5. Edge-case rules
 
