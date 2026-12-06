@@ -1,4 +1,5 @@
 from datetime import date, datetime, time, timedelta
+from math import isfinite
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -53,6 +54,36 @@ def _event_search_filter(query: str) -> ColumnElement[bool]:
     document = func.to_tsvector("simple", func.unaccent(searchable_text))
     terms = func.plainto_tsquery("simple", func.unaccent(literal(query)))
     return document.op("@@")(terms)
+
+
+def _parse_bbox(bbox: str) -> tuple[float, float, float, float]:
+    try:
+        min_lng, min_lat, max_lng, max_lat = map(float, bbox.split(","))
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail="bbox must contain four numbers: min_lng,min_lat,max_lng,max_lat.",
+        ) from None
+
+    if not all(isfinite(value) for value in (min_lng, min_lat, max_lng, max_lat)):
+        raise HTTPException(
+            status_code=422,
+            detail="bbox coordinates must be finite numbers.",
+        )
+
+    if not -180 <= min_lng <= max_lng <= 180:
+        raise HTTPException(
+            status_code=422,
+            detail="bbox longitude bounds must be ordered and within [-180, 180].",
+        )
+
+    if not -90 <= min_lat <= max_lat <= 90:
+        raise HTTPException(
+            status_code=422,
+            detail="bbox latitude bounds must be ordered and within [-90, 90].",
+        )
+
+    return min_lng, min_lat, max_lng, max_lat
 
 
 def to_event_out(event: Event) -> EventOut:
@@ -118,6 +149,14 @@ def list_events(
         default=None,
         description="Filter by is_free exactly; null values match neither true nor false.",
     ),
+    bbox: str | None = Query(
+        default=None,
+        description=(
+            "Geographic bounding box in the format "
+            "min_lng,min_lat,max_lng,max_lat. "
+            "Only events within these bounds are returned."
+        ),
+    ),
     db: Session = Depends(get_db),
 ) -> EventPage:
     """Upcoming events (not yet ended), ordered by start time."""
@@ -133,6 +172,11 @@ def list_events(
         conditions.append(Event.categories.any(Category.name.in_(category_names)))
     if free is not None:
         conditions.append(Event.is_free.is_(free))
+    if bbox is not None:
+        min_lng, min_lat, max_lng, max_lat = _parse_bbox(bbox)
+
+        conditions.append(Event.lng.between(min_lng, max_lng))
+        conditions.append(Event.lat.between(min_lat, max_lat))
 
     date_range_requested = date_from is not None or date_to is not None
     date_modes_requested = sum(

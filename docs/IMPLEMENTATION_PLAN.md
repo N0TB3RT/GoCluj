@@ -552,6 +552,10 @@ Short notes from investigations and any change to the default stack. Use the for
 - _2026-12-06 · Event contract and filters · preserve existing public response fields; validate HTTP(S) URLs, aware timestamps, coordinate ranges, and event time ordering; unknown ingest categories stay ignored; category filters are repeated OR values, date filters use Bucharest-local overlapping intervals, and the paginated response shape remains stable · agreed for implementation; PRJ-01 cross-team review remains pending._
 - _2026-11-10 · Event images · hotlinked from the source CDN (URL stored, file never copied); every card and detail page links back to the source · consistent with the INV-01 LiveTickets decision; revisit if the project goes public._
 - _2026-11-10 · Venue · kept as flat columns on `events` for now · keep it simple; a venue entity is deferred to DATA-04._
+- _2026-12-06 · Geographic filtering (BE-04) · `GET /api/events` accepts optional `bbox=min_lng,min_lat,max_lng,max_lat` with inclusive WGS84 bounds; invalid values return HTTP 422; events without complete coordinates are excluded only when bbox is active; existing filters, pagination and venue response fields remain unchanged · enables map-based filtering without breaking the existing feed; pending cross-team approval._
+- _2026-12-06 · Geocoding (DATA-04, pending review) · geocoding runs in the backend as a separate enrichment job with a persistent venue cache; source-provided coordinates are preserved; a dedicated Venue entity remains deferred to DATA-04 · avoids repeated external requests and keeps ingestion independent of geocoding failures; current local coordinate coverage is only 12.5% (16/128 upcoming events)._
 - _INV-01 · Event sources · pending for the remaining sources. First sources: iaBilet (server-rendered, JSON-LD) and LiveTickets (SPA, public JSON API; terms decision above)._
 - _INV-02 · Hosting · pending_
 - _INV-03 · AI approach & provider · pending_
+
+
