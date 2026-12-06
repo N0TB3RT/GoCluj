@@ -105,11 +105,28 @@ def test_keyword_search_is_case_and_diacritic_insensitive_across_event_fields(cl
                 "lng": 24.5,
             },
         ),
+        make_event("theater", title="Spectacol de teatru"),
+        make_event("market", title="Târg de carte"),
     )
 
-    for query in ("muzica", "MUZICĂ", "concert", "polivalenta", "eroilor", "cluj"):
+    for query in ("muzica", "MUZICĂ", "concert", "polivalenta", "eroilor"):
         page = client.get("/api/events", params={"q": query}).json()
         assert [event["title"] for event in page["items"]] == ["Festival de muzică"]
+
+    cluj_events = client.get("/api/events", params={"q": "cluj"}).json()
+    assert {event["title"] for event in cluj_events["items"]} == {
+        "Festival de muzică",
+        "Spectacol de teatru",
+        "Târg de carte",
+    }
+
+    for query, title in (
+        ("teatru", "Spectacol de teatru"),
+        ("târg", "Târg de carte"),
+        ("targ", "Târg de carte"),
+    ):
+        page = client.get("/api/events", params={"q": query}).json()
+        assert [event["title"] for event in page["items"]] == [title]
 
     multiple_terms = client.get("/api/events", params={"q": "muzica copii"}).json()
     assert [event["title"] for event in multiple_terms["items"]] == ["Festival de muzică"]
