@@ -78,6 +78,68 @@ def test_category_and_free_filters_preserve_pagination_total(client, auth):
     assert {event["title"] for event in paid["items"]} == {"Festival", "Sport"}
 
 
+def test_keyword_search_is_case_and_diacritic_insensitive_across_event_fields(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event(
+            "searchable",
+            title="Festival de muzică",
+            description="Concert pentru copii",
+            venue={
+                "name": "Sala Polivalentă",
+                "address": "Strada Eroilor",
+                "city": "Cluj-Napoca",
+                "lat": 46.7,
+                "lng": 23.6,
+            },
+        ),
+        make_event(
+            "other",
+            title="Atelier de pictură",
+            venue={
+                "name": "Casa de Cultură",
+                "address": "Strada Principală",
+                "city": "Bistrița",
+                "lat": 47.1,
+                "lng": 24.5,
+            },
+        ),
+    )
+
+    for query in ("muzica", "MUZICĂ", "concert", "polivalenta", "eroilor", "cluj"):
+        page = client.get("/api/events", params={"q": query}).json()
+        assert [event["title"] for event in page["items"]] == ["Festival de muzică"]
+
+    multiple_terms = client.get("/api/events", params={"q": "muzica copii"}).json()
+    assert [event["title"] for event in multiple_terms["items"]] == ["Festival de muzică"]
+
+
+def test_keyword_search_composes_with_filters_pagination_and_blank_query(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event("party-1", title="Muzică în parc", categories=["Party"], is_free=True),
+        make_event("party-2", title="Muzică la club", categories=["Party"], is_free=False),
+        make_event("festival", title="Muzică la festival", categories=["Festival"], is_free=True),
+    )
+
+    page = client.get(
+        "/api/events",
+        params=[
+            ("q", "muzica"),
+            ("category", "Party"),
+            ("free", "true"),
+            ("limit", "1"),
+        ],
+    ).json()
+    assert page["total"] == 1
+    assert [event["title"] for event in page["items"]] == ["Muzică în parc"]
+
+    blank = client.get("/api/events", params={"q": "   "}).json()
+    assert blank["total"] == 3
+
+
 def test_today_and_weekend_filters_use_bucharest_calendar(client, auth, monkeypatch):
     bucharest = ZoneInfo("Europe/Bucharest")
     saturday = datetime(2030, 7, 6, tzinfo=bucharest)
@@ -229,7 +291,7 @@ def test_openapi_documents_event_schema_and_filters(client):
         parameter["name"]: parameter
         for parameter in openapi["paths"]["/api/events"]["get"]["parameters"]
     }
-    assert {"category", "today", "weekend", "date_from", "date_to", "free"} <= set(parameters)
+    assert {"q", "category", "today", "weekend", "date_from", "date_to", "free"} <= set(parameters)
     date_schema = parameters["date_from"]["schema"]
     assert any(option.get("format") == "date" for option in date_schema["anyOf"])
     assert client.get("/api/events?category=Unknown").status_code == 422

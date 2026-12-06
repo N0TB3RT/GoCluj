@@ -2,7 +2,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -41,6 +41,20 @@ def _add_interval_filter(
         conditions.append(Event.start_at < end)
 
 
+def _event_search_filter(query: str) -> ColumnElement[bool]:
+    searchable_text = func.concat_ws(
+        " ",
+        Event.title,
+        Event.description,
+        Event.venue_name,
+        Event.venue_address,
+        Event.venue_city,
+    )
+    document = func.to_tsvector("simple", func.unaccent(searchable_text))
+    terms = func.plainto_tsquery("simple", func.unaccent(literal(query)))
+    return document.op("@@")(terms)
+
+
 def to_event_out(event: Event) -> EventOut:
     return EventOut(
         id=event.id,
@@ -70,6 +84,14 @@ def to_event_out(event: Event) -> EventOut:
 def list_events(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    q: str | None = Query(
+        default=None,
+        max_length=200,
+        description=(
+            "Optional case- and diacritic-insensitive search across titles, descriptions, "
+            "and venue/location fields."
+        ),
+    ),
     category: list[CategoryName] | None = Query(
         default=None,
         description="Repeat to match events in any listed category (OR matching).",
@@ -101,6 +123,10 @@ def list_events(
     """Upcoming events (not yet ended), ordered by start time."""
     upcoming = func.coalesce(Event.end_at, Event.start_at) >= func.now()
     conditions: list[ColumnElement[bool]] = [upcoming]
+
+    search_term = q.strip() if q is not None else ""
+    if search_term:
+        conditions.append(_event_search_filter(search_term))
 
     if category:
         category_names = [item.value for item in category]

@@ -9,16 +9,21 @@ import { normalizeEvent } from '../src/api/events.js'
 let server
 let EventsList
 let EventDetail
+let GoClujApp
 before(async () => {
   server = await createServer({ server: { middlewareMode: true, watch: null, hmr: false }, appType: 'custom' })
   EventsList = (await server.ssrLoadModule('/src/components/EventsList.jsx')).default
   EventDetail = (await server.ssrLoadModule('/src/components/EventDetail.jsx')).default
+  GoClujApp = (await server.ssrLoadModule('/src/GoClujApp.jsx')).default
 })
 after(async () => { await server?.close() })
 
 const inRouter = (element) => renderToStaticMarkup(createElement(MemoryRouter, null, element))
 const render = (props) => inRouter(createElement(EventsList, { events: [], onRetry() {}, ...props }))
 const renderDetail = (props) => inRouter(createElement(EventDetail, { onRetry() {}, ...props }))
+const renderFeed = (initialEntries) => renderToStaticMarkup(
+  createElement(MemoryRouter, { initialEntries }, createElement(GoClujApp)),
+)
 const rawEvent = {
   id: 12, source_name: 'LiveTickets', source_url: 'https://www.livetickets.ro/bilete/x', title: 'Balul',
   description: 'Line one\n\nLine two', start_at: '2026-11-12T21:00:00+02:00', end_at: '2026-11-13T05:00:00+02:00',
@@ -43,6 +48,12 @@ test('error state explains the failure and exposes retry', () => {
 
 test('successful empty response gets a separate empty state', () => {
   assert.match(render({ status: 'success' }), /Nu sunt evenimente disponibile/)
+})
+
+test('feed search input initializes from q in the URL', () => {
+  const html = renderFeed(['/?q=teatru&category=Party'])
+  assert.match(html, /<label[^>]*for="event-search"[^>]*>Caută evenimente<\/label>/)
+  assert.match(html, /<input[^>]*id="event-search"[^>]*value="teatru"/)
 })
 
 test('card renders the required fields, source label, date range and detail link', () => {

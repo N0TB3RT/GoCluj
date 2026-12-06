@@ -115,8 +115,10 @@ async function request(path, {
   }
 }
 
-export async function fetchEvents({ limit = DEFAULT_PAGE_SIZE, offset = 0, ...options } = {}) {
-  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+export async function fetchEvents({ limit = DEFAULT_PAGE_SIZE, offset = 0, filters, ...options } = {}) {
+  const query = new URLSearchParams(filters)
+  query.set('limit', String(limit))
+  query.set('offset', String(offset))
   const page = normalizeEventPage(await request(`/api/events?${query}`, options))
   return { ...page, limit: page.limit ?? limit, offset: page.offset ?? offset }
 }
