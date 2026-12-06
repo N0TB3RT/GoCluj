@@ -1,6 +1,6 @@
 # GoCluj – Implementation Plan
 
-> Living document. Last updated: 2026-11-10.
+> Living document. Last updated: 2026-12-06.
 > Ship target: **mid-January 2027** (about 10 weeks from now).
 > Detailed per-team docs (`docs/devops/`, `docs/scrape/`, `docs/backend/`, `docs/frontend/`) will be added as features get built.
 
@@ -191,6 +191,8 @@ Everything runs as docker compose services on one host, with no queues. Social u
 
 **PRJ-01 Data contract** · S1 · Must
 - **Event:** title, description, start/end, venue (name, address, lat/lng), price text, `is_free`, categories (many), image URL, `source_name`, `source_url`.
+- The public Pydantic response preserves existing API fields (`id`, venue city, `source_category`, and `image_url_large`) in addition to this shared contract; `external_id` remains ingest-only.
+- Source/image URLs use HTTP(S), timestamps include an offset, coordinates use valid latitude/longitude ranges, and `end_at` cannot precede `start_at`. Existing nullability is preserved.
 - **User:** email, unique `username`, display name, interests (categories), and a `going_visibility` setting (`friends` | `private`).
 - Write these as Pydantic schemas, visible in OpenAPI `/docs`.
 - Categories: Party, Festival, Târg / Expoziție, Tech & Meetups, Eveniment Local, Cultură, Sport, Altele.
@@ -284,7 +286,11 @@ Everything runs as docker compose services on one host, with no queues. Social u
 
 **BE-03 Events API** · S0–S2 · Must (a basic list ships in PRJ-00)
 - `GET /api/events` with pagination and filters for category, date range, today, weekend and free.
+- Query contract: repeat `category` for OR matching; use `today=true`, `weekend=true`, inclusive `date_from`/`date_to`, or `free=true|false`. Only one date mode is allowed; date calculations use `Europe/Bucharest`, and events match when they overlap the selected interval. This weekend means the current Saturday–Sunday when today falls on either day, otherwise the next Saturday–Sunday.
 - `GET /api/events/{id}` and `GET /api/categories`.
+- `/api/categories` exposes all eight official database categories regardless of event usage, excluding noncanonical rows.
+- Filters and filtered totals are evaluated in PostgreSQL; a PostgreSQL-backed benchmark test asserts a sub-300 ms median response for a 5,000-event fixture.
+- Local Docker/PostgreSQL 15 verification measured 7.2 ms median endpoint latency (three warmed requests) and 2.6 ms for the filtered count query in `EXPLAIN ANALYZE`; no extra index was needed for this fixture. This is not a production SLA.
 - Upcoming events only by default.
 - **DoD:** endpoints are documented in `/docs`, each filter has a test, and response time is under 300 ms.
 
@@ -543,6 +549,7 @@ Short notes from investigations and any change to the default stack. Use the for
 - _2026-11-10 · LiveTickets terms (INV-01, T10) · use the public JSON API (`api.livetickets.ro/public/events`), about 33 requests per daily run, full description stored as specified in `docs/scrape/sources/livetickets.md` · owner decision for a non-commercial university project. Terms read at `https://www.livetickets.ro/legal/termeni-si-conditii` (Flow Concept SRL, no date or version shown): nothing on bots, scraping or API use; §11 limits site content to personal use, anything else needs written consent (support@livetickets.ro), except fragments of max. 2 paragraphs on non-commercial sites with the source cited, and links with a credit line. Accepted risk: full descriptions exceed that exception. Always link to the original event page; revisit (shorten descriptions, add the credit line, or ask for consent) if the project goes public or LiveTickets objects._
 - _2026-11-10 · Upsert key · events are upserted on `(source_name, external_id)` · stable per-source identity, re-runs never duplicate (scraper-design B1)._
 - _2026-11-10 · Events API · `GET /api/events` returns `{items, total, limit, offset}` with upcoming events only (`coalesce(end_at, start_at) >= now()`) · the frontend needs "load more", and past events are not useful in the feed._
+- _2026-12-06 · Event contract and filters · preserve existing public response fields; validate HTTP(S) URLs, aware timestamps, coordinate ranges, and event time ordering; unknown ingest categories stay ignored; category filters are repeated OR values, date filters use Bucharest-local overlapping intervals, and the paginated response shape remains stable · agreed for implementation; PRJ-01 cross-team review remains pending._
 - _2026-11-10 · Event images · hotlinked from the source CDN (URL stored, file never copied); every card and detail page links back to the source · consistent with the INV-01 LiveTickets decision; revisit if the project goes public._
 - _2026-11-10 · Venue · kept as flat columns on `events` for now · keep it simple; a venue entity is deferred to DATA-04._
 - _INV-01 · Event sources · pending for the remaining sources. First sources: iaBilet (server-rendered, JSON-LD) and LiveTickets (SPA, public JSON API; terms decision above)._
