@@ -73,6 +73,20 @@ test('event requests include search and preserve active URL filters across pages
   assert.equal(result.offset, 20)
 })
 
+test('event requests forward only known filter keys', async () => {
+  let requested
+  await fetchEvents({
+    filters: new URLSearchParams('category=party&category=festival&fbclid=x&today=true&q=jazz'),
+    fetchImpl: async (url) => {
+      requested = new URL(url, 'https://example.test')
+      return response(page([]))
+    },
+  })
+  assert.deepEqual([...requested.searchParams.keys()].sort(), ['category', 'category', 'limit', 'offset', 'q'])
+  assert.deepEqual(requested.searchParams.getAll('category'), ['party', 'festival'])
+  assert.equal(requested.searchParams.get('q'), 'jazz')
+})
+
 test('updating the search query preserves other active URL filters', () => {
   const updated = withEventSearch(
     new URLSearchParams('category=party&free=true&q=old'),

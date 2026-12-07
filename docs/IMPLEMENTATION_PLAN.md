@@ -286,7 +286,7 @@ Everything runs as docker compose services on one host, with no queues. Social u
 
 **BE-03 Events API** · S0–S2 · Must (a basic list ships in PRJ-00)
 - `GET /api/events` with pagination and filters for category (slug), date range, `when=today|weekend` and free.
-- Query contract: repeat `category` for OR matching; use `when=today|weekend` or inclusive `date_from`/`date_to`, plus `free=true|false`. `category` takes slugs and an unknown slug returns 422; `when` cannot be combined with `date_from`/`date_to` (422); date calculations use `Europe/Bucharest`, and events match when they overlap the selected interval. This weekend means the current Saturday–Sunday when today falls on either day, otherwise the next Saturday–Sunday.
+- Query contract: repeat `category` for OR matching; use `when=today|weekend` or inclusive `date_from`/`date_to`, plus `free=true|false`. `category` takes slugs and an unknown slug returns 422; `when` cannot be combined with `date_from`/`date_to` (422); any unknown query parameter (e.g. the retired `today=true`) returns 422; date calculations use `Europe/Bucharest`, and events match when they overlap the selected interval. This weekend means the current Saturday–Sunday when today falls on either day, otherwise the next Saturday–Sunday.
 - `GET /api/events/{id}` and `GET /api/categories`.
 - `/api/categories` exposes all nine official database categories (`id`, `slug`, `name`, ordered by `sort_order`) regardless of event usage, excluding noncanonical rows.
 - Filters and filtered totals are evaluated in PostgreSQL; a PostgreSQL-backed benchmark test asserts a sub-300 ms median response for a 5,000-event fixture.
