@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from gocluj_scraper.models import Event
 from gocluj_scraper.parsing.text import TIMEZONE
+from gocluj_scraper.tagging import tag
 
 
 class BaseEventSpider(scrapy.Spider):
@@ -54,6 +55,7 @@ class BaseEventSpider(scrapy.Spider):
         if (event.end_at or event.start_at) < datetime.now(ZoneInfo(TIMEZONE)):
             self.skip("past", event.source_url)
             return None
+        event.categories = tag(event.title, event.description, event.source_category)
         self._inc_stat("events/valid")
         return event.model_dump(mode="json")
 

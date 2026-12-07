@@ -76,6 +76,18 @@ Without a local Python:
 docker run --rm -v "$PWD:/app" -w /app python:3.11-slim sh -c "pip install -q -r requirements.txt -r requirements-dev.txt && ruff check . && pytest -q"
 ```
 
+## Category tagging
+
+`tagging.tag(title, description, source_category)` runs once in `BaseEventSpider.make_event`, so spiders need no tagging code. Config lives in `gocluj_scraper/categories.toml`: one `[categories."<name>"]` table per category (same names and order as `models.CATEGORIES`) with two lists:
+
+- `keywords`: Romanian and English words matched against title + description. Text is lowercased and stripped of diacritics; matching is whole-word, and a trailing `*` makes a prefix stem (`concert*`).
+- `source_categories`: raw source labels (iaBilet breadcrumb, Livetickets Category tag) that map directly to the category. Whole-label comparison, so promotional labels such as "Trending events" map to nothing.
+
+An event gets every matching category, in `CATEGORIES` order. `Altele` has empty lists and is used only when nothing else matches. Existing events are re-tagged on the next scraper run.
+
+- **Add a keyword or source label:** edit the lists in `categories.toml` (no code change), then run `pytest -q`. `tests/test_tagging_accuracy.py` must stay at 80% or above.
+- **Add a gold event:** append a line to `tests/fixtures/tagging_gold.jsonl` with the event's title, description, source label and the list of acceptable categories, checked by hand. An event passes if it gets at least one category and all returned categories are acceptable.
+
 ## Adding a new source
 
 1. Check robots.txt and ToS; record the result in [`docs/IMPLEMENTATION_PLAN.md`](../docs/IMPLEMENTATION_PLAN.md) §9 (INV-01).

@@ -21,6 +21,7 @@ CATEGORIES = [
     "Târg / Expoziție",
     "Tech & Meetups",
     "Eveniment Local",
+    "Concert",
     "Cultură",
     "Sport",
     "Altele",

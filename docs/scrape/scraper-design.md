@@ -91,8 +91,8 @@ No global `DEPTH_LIMIT` (removed by S8).
 | `venue` | `{name, address, city, lat, lng}` | no | spider | Text fields `clean_text`; extra keys forbidden |
 | `price_text` | str \| None | no | spider, via `format_price` (S4) | `clean_text`; format "59 - 99 RON", single value when equal |
 | `is_free` | bool \| None | no | model | Derived by `detect_is_free(price_text)` when not set ("0 RON", "gratuit", "intrare liberă" → True) |
-| `categories` | list[str] | no | – | Empty until DATA-03 tagging |
-| `source_category` | str \| None | no | spider (S3) | Raw category hint for DATA-03; not a tag |
+| `categories` | list[str] | no | `tagging.tag` (DATA-03) | Category names, set in `make_event` from title, description and `source_category` |
+| `source_category` | str \| None | no | spider (S3) | Raw source label, input to tagging (`source_categories` in `categories.toml`); not a tag |
 | `image_url` | str \| None | no | spider | Card image (MEDIUM size for LiveTickets); absolute http(s) only |
 | `image_url_large` | str \| None | no | spider | Larger image for the detail page (LiveTickets ZOOM, at most 1920x960); absolute http(s) only; None for other sources |
 
@@ -222,5 +222,5 @@ Adding source 3..6 costs one spider file (~60-120 lines), 2-3 fixtures and one t
 |---|---|---|
 | Ingest payload | BE-02, PRJ-01 | `POST /api/ingest/events`, body `{"events": [Event, …]}`, header `X-Ingest-Token`. **Done (2026-11-10):** implemented; open `POST /api/events` removed. |
 | Contract drift | Backend | **Covered:** backend contract test with real scraper output (T14). Optional: also commit the JSON schema (`model_json_schema()`) for a scraper-side check. |
-| Tagging (DATA-03) | – | Pure function called from `make_event`, keyword lists in a config file; `source_category` as an input hint. |
+| Tagging (DATA-03) | – | **Done:** pure `tagging.tag(title, description, source_category)` called once from `make_event`; keywords (RO + EN, accent-folded, whole-word or `stem*`) and `source_categories` labels live in `gocluj_scraper/categories.toml`; multi-label, `Altele` only as fallback. Accuracy gate: `tests/test_tagging_accuracy.py` (≥ 80% on 50 gold events). Existing events are re-tagged on the next run (ingest replaces category links). |
 | Scheduling and alerts | DevOps (OPS-04) | Daily cron runs `docker compose run --rm scraper`; non-zero exit → alert. Per-source health from `*.summary.json` (input for BE-10 source health). |

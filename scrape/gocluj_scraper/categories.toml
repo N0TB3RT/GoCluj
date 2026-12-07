@@ -1,0 +1,91 @@
+# Auto-tagging rules (DATA-03), read by gocluj_scraper/tagging.py.
+# One table per category; names and order must match models.CATEGORIES.
+# keywords: RO + EN generic terms, matched on title + description after folding
+#   (diacritics removed, lowercased). Whole-word match by default; a trailing "*"
+#   makes a prefix stem ("concert*" matches "concertul", "concerte"). Phrases allowed.
+#   Generic terms only: no artist, venue or event names.
+# source_categories: raw source labels mapped directly to the category, compared
+#   as whole labels after folding (never substring). Promotional labels such as
+#   "Trending events" or "Evenimente recomandate" are deliberately not mapped.
+# An event gets every matched category; "Altele" is only the fallback.
+
+[categories."Party"]
+keywords = [
+    "party", "parties", "revelion*", "new year", "nye", "bal", "balul",
+    "petrecere*", "club night", "clubbing", "dj", "dj set", "djs", "rave", "techno",
+    "house music", "electronic music", "muzica electronica",
+    "dance night", "open bar", "afterparty", "after party", "disco",
+]
+source_categories = ["Party", "Electronica", "open bar"]
+
+[categories."Festival"]
+keywords = ["festival*", "fest", "festivalul"]
+source_categories = ["Festival", "Festivaluri"]
+
+[categories."Târg / Expoziție"]
+keywords = [
+    "expozitie", "expozitia", "expozitii", "expo", "targ", "targul", "targuri", "targurile", "market",
+    "bazar", "exhibition*", "exhibit", "muzeu*", "museum*", "vernisaj*",
+    "galerie", "gallery", "fotografie", "pictura",
+]
+source_categories = ["Expo / Muzee", "art"]
+
+[categories."Tech & Meetups"]
+keywords = [
+    "conferint*", "conference*", "meetup*", "meet-up", "tech talk*", "hackathon*",
+    "tech workshop*", "coding workshop*", "networking", "summit", "seminar*", "webinar*",
+    "startup*", "programare", "programming", "developer*", "masterclass",
+]
+# No generic "workshop"/"atelier" and no iaBilet "Workshop" label: those cover cooking,
+# craft and kids' workshops too, not only tech ones.
+source_categories = ["Conferinte"]
+
+[categories."Eveniment Local"]
+keywords = [
+    "comunitate*", "community", "cartier*", "neighbourhood", "neighborhood",
+    "caritabil*", "caritate", "charity", "fundraising", "voluntar*", "volunteer*",
+    "picnic", "zilele orasului", "city days", "aer liber", "outdoor",
+]
+source_categories = ["Spectacole pentru copii", "Caritabil", "Workshop"]
+
+[categories."Concert"]
+keywords = [
+    "concert*", "recital*", "live music", "muzica live", "concert live", "live band",
+    "live act", "band", "trupa", "world tour", "european tour", "rock", "pop music", "muzica pop", "jazz",
+    "folk", "blues", "hip hop", "rap music", "heavy metal",
+    "simfonic*", "symphon*", "filarmonica", "philharmonic",
+    "gospel", "colinde",
+]
+source_categories = [
+    "Rock", "Pop", "Jazz", "Folk", "Metal", "Hip Hop", "Concerte", "Latino",
+    "concert",
+]
+
+[categories."Cultură"]
+keywords = [
+    "teatru*", "theatre", "theater", "piesa de teatru", "spectacol*", "opera",
+    "opereta", "balet*", "ballet", "stand-up", "standup", "stand up comedy",
+    "comedy", "comedie", "impro", "improv", "film", "filme", "filmul", "filmului",
+    "cinema*", "movie*",
+    "proiectie", "screening", "lansare de carte", "book launch", "literatur*",
+    "poezie", "poetry", "lectura", "dans contemporan", "dance show",
+    "dance performance",
+]
+source_categories = [
+    "Clasica si Balet", "Stand-up comedy", "Teatru", "Opera", "Film", "Cinema",
+    "Spectacole", "divertisment",
+]
+
+[categories."Sport"]
+keywords = [
+    "sport*", "alergare", "maraton*", "marathon*", "semimaraton", "running",
+    "fun run", "crosul", "cros", "meci*", "fotbal", "football", "baschet",
+    "basketball", "handbal", "handball", "volei", "volleyball", "tenis", "tennis",
+    "fitness", "yoga", "ciclism", "cycling", "triatlon", "triathlon",
+    "campionat*", "championship", "tournament",
+]
+source_categories = ["Sport"]
+
+[categories."Altele"]
+keywords = []
+source_categories = []
