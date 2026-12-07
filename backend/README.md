@@ -80,6 +80,8 @@ names are ignored). Missing/wrong token or unset server token gives 401.
   return 422.
 - `free=true|false` filters `is_free` exactly; events whose `is_free` is null match neither value.
 - Filters are applied before pagination, so `total` is the count after all filters.
+- Unknown query parameters are rejected with 422 (`extra_forbidden`, naming the parameter), so a
+  typo or a retired parameter such as `today=true` fails loudly instead of being ignored.
 - Example: `GET /api/events?category=party&category=festival&when=weekend&free=true&limit=10&offset=0`.
 - `GET /api/events/{id}`: one event (past events included), or 404 `{"detail": "Event not found"}`.
 - `GET /api/categories`: the nine official categories as `{id, slug, name}`, ordered by `sort_order`

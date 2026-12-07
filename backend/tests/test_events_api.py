@@ -1,6 +1,8 @@
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+import pytest
+
 import app.routers.events as events_router
 from app.models import Category
 from app.schemas.category import CATEGORIES, CATEGORY_NAMES
@@ -314,10 +316,24 @@ def test_openapi_documents_event_schema_and_filters(client):
     }
     assert {"q", "category", "when", "date_from", "date_to", "free"} <= set(parameters)
     assert not {"today", "weekend"} & set(parameters)
-    category_items = parameters["category"]["schema"]["anyOf"][0]["items"]
+    category_items = parameters["category"]["schema"]["items"]
     assert category_items["$ref"].endswith("/CategorySlug")
     assert schemas["CategorySlug"]["enum"] == [slug for _, slug in CATEGORIES]
     date_schema = parameters["date_from"]["schema"]
     assert any(option.get("format") == "date" for option in date_schema["anyOf"])
     assert client.get("/api/events?category=unknown").status_code == 422
     assert client.get("/api/events?category=Party").status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("query", "name"),
+    [("today=true", "today"), ("weekend=true", "weekend"), ("catgory=party", "catgory")],
+)
+def test_unknown_query_parameters_are_rejected(client, query, name):
+    response = client.get(f"/api/events?{query}")
+    assert response.status_code == 422
+    errors = response.json()["detail"]
+    assert any(
+        error["loc"] == ["query", name] and error["type"] == "extra_forbidden"
+        for error in errors
+    )
