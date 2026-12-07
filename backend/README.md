@@ -168,7 +168,9 @@ The parameter is documented in the OpenAPI specification (`/docs`).
 
 A separate enrichment job fills missing event coordinates from venue names/addresses.
 
-Run it after the scraper:
+The scraper triggers it automatically after a successful ingest via `POST /api/ingest/geocode` (header `X-Ingest-Token`). The endpoint returns `202` with `{"status": "started"}` and runs the job in the background, or `{"status": "already_running"}` if a run is in progress (one run at a time keeps the Nominatim limit global). A failed trigger only logs a warning in the scraper.
+
+The CLI remains for manual runs:
 
 `docker compose run --rm backend python -m app.geocode [--limit N] [--dry-run]`
 

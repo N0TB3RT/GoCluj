@@ -3,9 +3,7 @@
 import argparse
 import logging
 
-from app.db import SessionLocal
-from app.services.geocoding.job import run_geocoding
-from app.services.geocoding.nominatim import NominatimClient
+from app.services.geocoding.job import run_geocoding_job
 
 
 def main() -> None:
@@ -18,8 +16,7 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    with SessionLocal() as db, NominatimClient() as client:
-        report = run_geocoding(db, client, limit=args.limit, dry_run=args.dry_run)
+    report = run_geocoding_job(limit=args.limit, dry_run=args.dry_run)
 
     print(f"Venue keys:           {report.keys_total}")
     print(f"Skipped (no venue):   {report.skipped_no_key}")

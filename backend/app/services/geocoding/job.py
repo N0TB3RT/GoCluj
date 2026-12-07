@@ -7,6 +7,7 @@ import httpx
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.db import SessionLocal
 from app.models import Event
 from app.services.geocoding import cache
 from app.services.geocoding.keys import venue_key
@@ -119,4 +120,25 @@ def run_geocoding(
         report.requests_made = client.requests_made - requests_before
 
     report.upcoming_total, report.upcoming_with_coords = _coverage_counts(db)
+    return report
+
+
+def run_geocoding_job(*, limit: int | None = None, dry_run: bool = False) -> GeocodingReport:
+    """Run the job with its own DB session and Nominatim client, and log the report."""
+    with SessionLocal() as db, NominatimClient() as client:
+        report = run_geocoding(db, client, limit=limit, dry_run=dry_run)
+    logger.info(
+        "Geocoding done: keys=%d cache_hits=%d geocoded=%d not_found=%d errors=%d "
+        "events_updated=%d requests=%d coverage=%d/%d (%.1f%%)",
+        report.keys_total,
+        report.cache_hits,
+        report.geocoded,
+        report.not_found,
+        report.errors,
+        report.events_updated,
+        report.requests_made,
+        report.upcoming_with_coords,
+        report.upcoming_total,
+        report.coverage * 100,
+    )
     return report
