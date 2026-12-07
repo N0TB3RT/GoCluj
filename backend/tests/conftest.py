@@ -51,7 +51,9 @@ def engine():
 @pytest.fixture(autouse=True)
 def clean_tables(engine) -> Iterator[None]:
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE events, event_categories RESTART IDENTITY CASCADE"))
+        conn.execute(
+            text("TRUNCATE events, event_categories, venue_geocodes RESTART IDENTITY CASCADE")
+        )
     yield
 
 

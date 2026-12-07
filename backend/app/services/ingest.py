@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Category, Event, event_categories
 from app.schemas.ingest import EventIngest, IngestResult
+from app.services.geocoding import cache
+from app.services.geocoding.keys import venue_key
 
 _CONTENT_COLUMNS = (
     "source_url",
@@ -46,13 +48,29 @@ def _row_values(item: EventIngest) -> dict:
     }
 
 
+def _cached_coords(db: Session, items: list[EventIngest]) -> dict[int, tuple[float, float]]:
+    """Map item index to cached coordinates for items lacking their own (one DB lookup)."""
+    keys = {}
+    for i, item in enumerate(items):
+        v = item.venue
+        if v.lat is None or v.lng is None:
+            key = venue_key(v.name, v.address, v.city)
+            if key is not None:
+                keys[i] = key
+    hits = cache.lookup(db, set(keys.values()))
+    return {i: hits[key] for i, key in keys.items() if hits.get(key) is not None}
+
+
 def upsert_events(db: Session, items: list[EventIngest]) -> IngestResult:
     """Upsert events by (source_name, external_id) and replace their category links."""
     category_ids = {name: id_ for id_, name in db.execute(select(Category.id, Category.name))}
     created = 0
+    filled = _cached_coords(db, items)
 
-    for item in items:
+    for i, item in enumerate(items):
         values = _row_values(item)
+        if i in filled:
+            values["lat"], values["lng"] = filled[i]
         stmt = insert(Event).values(**values)
         stmt = stmt.on_conflict_do_update(
             constraint="uq_events_source_external_id",

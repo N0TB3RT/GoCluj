@@ -1,6 +1,6 @@
 # GoCluj – Implementation Plan
 
-> Living document. Last updated: 2026-12-06.
+> Living document. Last updated: 2026-12-07.
 > Ship target: **mid-January 2027** (about 10 weeks from now).
 > Detailed per-team docs (`docs/devops/`, `docs/scrape/`, `docs/backend/`, `docs/frontend/`) will be added as features get built.
 
@@ -262,6 +262,11 @@ Everything runs as docker compose services on one host, with no queues. Social u
 **DATA-04 Geocoding** · S2 · Must
 - Nominatim limited to the Cluj area, at 1 request per second.
 - A venue cache plus manual coordinates for the ~20 top venues.
+- Implementation: backend enrichment job `python -m app.geocode` (run after the scraper) fills only missing coordinates; source coordinates are preserved.
+- Persistent `venue_geocodes` cache keyed by normalized venue name + city, with negative caching (NULL coords = not found).
+- Manual coordinates for top venues in `backend/app/services/geocoding/manual_venues.py` override Nominatim.
+- Ingest fills missing coordinates from the cache (DB only), so re-ingesting keeps geocoded coordinates.
+- Coverage on local data 2026-12-07: 20/116 (17%) before → 115/116 (99%) after; 24 manual venues. The one gap is a restaurant with only a street name as address.
 - **DoD:** at least 90% of upcoming events have coordinates.
 
 **DATA-05 More sources + health checks** · S3 · Must
@@ -553,7 +558,7 @@ Short notes from investigations and any change to the default stack. Use the for
 - _2026-11-10 · Event images · hotlinked from the source CDN (URL stored, file never copied); every card and detail page links back to the source · consistent with the INV-01 LiveTickets decision; revisit if the project goes public._
 - _2026-11-10 · Venue · kept as flat columns on `events` for now · keep it simple; a venue entity is deferred to DATA-04._
 - _2026-12-06 · Geographic filtering (BE-04) · `GET /api/events` accepts optional `bbox=min_lng,min_lat,max_lng,max_lat` with inclusive WGS84 bounds; invalid values return HTTP 422; events without complete coordinates are excluded only when bbox is active; existing filters, pagination and venue response fields remain unchanged · enables map-based filtering without breaking the existing feed; pending cross-team approval._
-- _2026-12-06 · Geocoding (DATA-04, pending review) · geocoding runs in the backend as a separate enrichment job with a persistent venue cache; source-provided coordinates are preserved; a dedicated Venue entity remains deferred to DATA-04 · avoids repeated external requests and keeps ingestion independent of geocoding failures; current local coordinate coverage is only 12.5% (16/128 upcoming events)._
+- _2026-12-07 · Geocoding (DATA-04) · runs in the backend as a separate CLI enrichment job (`python -m app.geocode`) using Nominatim bounded to the Cluj bbox at ≤1 req/s; persistent `venue_geocodes` cache keyed by normalized venue name + city with negative caching; manual coordinates for top venues override Nominatim; source-provided coordinates are preserved; ingest fills missing coordinates from the cache; a dedicated Venue entity stays deferred (flat columns kept) · one lookup per venue, ingestion independent of external calls, keep it simple._
 - _INV-01 · Event sources · pending for the remaining sources. First sources: iaBilet (server-rendered, JSON-LD) and LiveTickets (SPA, public JSON API; terms decision above)._
 - _INV-02 · Hosting · pending_
 - _INV-03 · AI approach & provider · pending_

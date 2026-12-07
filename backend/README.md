@@ -163,3 +163,34 @@ The response retains the existing `venue` structure, including `name`, `address`
 Frontend clients using Leaflet should construct the bounding box in the following order: west, south, east, north.
 
 The parameter is documented in the OpenAPI specification (`/docs`).
+
+### Geocoding (DATA-04)
+
+A separate enrichment job fills missing event coordinates from venue names/addresses.
+
+Run it after the scraper:
+
+`docker compose run --rm backend python -m app.geocode [--limit N] [--dry-run]`
+
+- Only events with missing `lat`/`lng` are filled; source-provided coordinates (e.g. LiveTickets) are never overwritten.
+- At the end it prints coordinate coverage of upcoming events.
+- Lookup order: manual coordinates → `venue_geocodes` cache → Nominatim (OSM).
+- Nominatim queries are bounded to the Cluj bbox (`23.45,46.70,23.75,46.83`, `bounded=1`).
+- Queries are cleaned (`nr.`, postcodes, floors removed) and retried without diacritics; results that are only a city, district or boundary (centroids) are rejected.
+- `POST /api/ingest/events` fills missing coordinates from the cache only (no network), so re-ingesting does not wipe geocoded coordinates.
+
+Usage policy / rate limit:
+
+- At most 1 request per second to Nominatim.
+- Requests send an identifying User-Agent (`NOMINATIM_USER_AGENT`; the endpoint is configurable with `NOMINATIM_URL`).
+- Results are cached in `venue_geocodes`, keyed by normalized `venue name|city` (accent- and case-insensitive; the address is used when there is no name), so each venue is looked up once.
+
+Manual overrides:
+
+- Coordinates for the top Cluj venues live in `app/services/geocoding/manual_venues.py` as `ManualVenue(name, lat, lng, aliases=())` entries and always win over the cache and Nominatim.
+- To add a venue, append an entry with a comment naming the coordinate source (OSM element id or Nominatim lookup date). `aliases` lists alternative spellings used by event sources; matching uses the same normalization as the cache (case, diacritics and punctuation are ignored), so only wording differences need an alias.
+- The job seeds these entries into `venue_geocodes` (source `manual`) on every run, replacing any earlier Nominatim result or negative entry for the same key.
+
+Retrying a "not found":
+
+- A cache row with NULL coordinates is a negative entry and is not queried again. To retry, delete the row from `venue_geocodes` and rerun the job.
