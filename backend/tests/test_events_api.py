@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import app.routers.events as events_router
 from app.models import Category
-from app.schemas.category import CATEGORY_NAMES
+from app.schemas.category import CATEGORIES, CATEGORY_NAMES
 from tests.test_ingest import URL, make_event
 
 
@@ -66,7 +66,7 @@ def test_category_and_free_filters_preserve_pagination_total(client, auth):
 
     page = client.get(
         "/api/events",
-        params=[("category", "Party"), ("category", "Festival"), ("limit", "1")],
+        params=[("category", "party"), ("category", "festival"), ("limit", "1")],
     ).json()
     assert page["total"] == 2
     assert len(page["items"]) == 1
@@ -145,7 +145,7 @@ def test_keyword_search_composes_with_filters_pagination_and_blank_query(client,
         "/api/events",
         params=[
             ("q", "muzica"),
-            ("category", "Party"),
+            ("category", "party"),
             ("free", "true"),
             ("limit", "1"),
         ],
@@ -186,10 +186,10 @@ def test_today_and_weekend_filters_use_bucharest_calendar(client, auth, monkeypa
 
     monkeypatch.setattr(events_router, "datetime", FrozenDateTime)
 
-    today = client.get("/api/events?today=true").json()
+    today = client.get("/api/events?when=today").json()
     assert [event["title"] for event in today["items"]] == ["Saturday"]
 
-    weekend = client.get("/api/events?weekend=true").json()
+    weekend = client.get("/api/events?when=weekend").json()
     assert {event["title"] for event in weekend["items"]} == {"Saturday", "Sunday"}
 
 
@@ -231,7 +231,8 @@ def test_date_range_includes_overlapping_events_and_rejects_conflicts(client, au
     page = client.get("/api/events", params=params).json()
     assert {event["title"] for event in page["items"]} == {"Overnight", "In range"}
 
-    assert client.get("/api/events?today=true&weekend=true").status_code == 422
+    assert client.get("/api/events?when=today&date_from=2030-07-07").status_code == 422
+    assert client.get("/api/events?when=tomorrow").status_code == 422
     assert client.get(
         "/api/events?date_from=2030-07-08&date_to=2030-07-07"
     ).status_code == 422
@@ -271,7 +272,7 @@ def test_detail_404(client):
 
 
 def test_categories_list_serves_official_catalog_independent_of_event_usage(client, db_session):
-    noncanonical = Category(name="Retired")
+    noncanonical = Category(name="Retired", slug="retired", sort_order=0)
     db_session.add(noncanonical)
     db_session.commit()
 
@@ -279,8 +280,11 @@ def test_categories_list_serves_official_catalog_independent_of_event_usage(clie
         response = client.get("/api/categories")
         assert response.status_code == 200
         items = response.json()
+        assert len(items) == 9
         assert [category["name"] for category in items] == list(CATEGORY_NAMES)
-        assert [c["id"] for c in items] == sorted(c["id"] for c in items)
+        assert [(c["name"], c["slug"]) for c in items] == list(CATEGORIES)
+        names = [category["name"] for category in items]
+        assert names.index("Concert") + 1 == names.index("Cultură")
         assert items[0]["name"] == "Party"
         assert items[-1]["name"] == "Altele"
     finally:
@@ -308,7 +312,12 @@ def test_openapi_documents_event_schema_and_filters(client):
         parameter["name"]: parameter
         for parameter in openapi["paths"]["/api/events"]["get"]["parameters"]
     }
-    assert {"q", "category", "today", "weekend", "date_from", "date_to", "free"} <= set(parameters)
+    assert {"q", "category", "when", "date_from", "date_to", "free"} <= set(parameters)
+    assert not {"today", "weekend"} & set(parameters)
+    category_items = parameters["category"]["schema"]["anyOf"][0]["items"]
+    assert category_items["$ref"].endswith("/CategorySlug")
+    assert schemas["CategorySlug"]["enum"] == [slug for _, slug in CATEGORIES]
     date_schema = parameters["date_from"]["schema"]
     assert any(option.get("format") == "date" for option in date_schema["anyOf"])
-    assert client.get("/api/events?category=Unknown").status_code == 422
+    assert client.get("/api/events?category=unknown").status_code == 422
+    assert client.get("/api/events?category=Party").status_code == 422

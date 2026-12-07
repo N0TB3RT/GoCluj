@@ -49,7 +49,7 @@ def test_filtered_events_response_under_300ms_with_representative_postgres_data(
     db_session.commit()
 
     params = {
-        "category": "Party",
+        "category": "party",
         "date_from": target_date.isoformat(),
         "date_to": target_date.isoformat(),
         "free": "true",

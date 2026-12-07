@@ -39,6 +39,6 @@ class Event(Base):
     )
 
     categories: Mapped[list[Category]] = relationship(
-        secondary=event_categories, order_by=Category.id, lazy="selectin"
+        secondary=event_categories, order_by=Category.sort_order, lazy="selectin"
     )
     favorited_by = relationship("Favorite", back_populates="event")

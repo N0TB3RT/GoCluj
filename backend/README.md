@@ -37,7 +37,8 @@ docker compose run --rm backend alembic upgrade head
 docker compose run --rm backend alembic revision --autogenerate -m "message"
 ```
 
-The first migration creates the schema and seeds the 8 categories. It cannot be applied on top of a
+The first migration creates the schema and seeds 8 categories; `0004` adds `categories.slug` and
+`categories.sort_order` and the Concert category (9 in total). It cannot be applied on top of a
 database created by the old `data/schema1.sql`; use a fresh volume.
 
 ## Tests and lint
@@ -68,20 +69,21 @@ names are ignored). Missing/wrong token or unset server token gives 401.
 - `GET /api/events?limit=20&offset=0` (limit 1..100, offset >= 0): upcoming events only
   (`coalesce(end_at, start_at) >= now()`), ordered by `start_at, id`.
 - Optional filters combine with AND; matching categories within a repeated `category` parameter
-  combine with OR. `category` values are the official eight names listed below.
-- `today=true` selects events overlapping today's calendar day in `Europe/Bucharest`.
-- `weekend=true` selects events overlapping the Saturday–Sunday interval containing today when
+  combine with OR. `category` values are the official category slugs listed below; an unknown slug
+  (including a display name such as `Party`) returns 422.
+- `when=today` selects events overlapping today's calendar day in `Europe/Bucharest`.
+- `when=weekend` selects events overlapping the Saturday–Sunday interval containing today when
   today is Saturday/Sunday, or the next Saturday–Sunday interval otherwise.
 - `date_from` and `date_to` accept inclusive ISO dates (`YYYY-MM-DD`) in `Europe/Bucharest`.
-  An event matches when its interval overlaps the requested date range. Only one date mode
-  (`today`, `weekend`, or the `date_from`/`date_to` range) may be supplied; conflicting modes and
-  reversed date ranges return 422.
+  An event matches when its interval overlaps the requested date range. `when` cannot be
+  combined with `date_from`/`date_to` (422); reversed date ranges and invalid `when` values also
+  return 422.
 - `free=true|false` filters `is_free` exactly; events whose `is_free` is null match neither value.
 - Filters are applied before pagination, so `total` is the count after all filters.
-- Example: `GET /api/events?category=Party&category=Festival&free=true&limit=10&offset=0`.
+- Example: `GET /api/events?category=party&category=festival&when=weekend&free=true&limit=10&offset=0`.
 - `GET /api/events/{id}`: one event (past events included), or 404 `{"detail": "Event not found"}`.
-- `GET /api/categories`: the eight official categories, ordered by id and returned even when no
-  upcoming event uses them. Noncanonical category rows are not exposed.
+- `GET /api/categories`: the nine official categories as `{id, slug, name}`, ordered by `sort_order`
+  (Altele last) and returned even when no upcoming event uses them. Noncanonical category rows are not exposed.
 
 The filters and total-count query execute in PostgreSQL. A performance test seeds 5,000 upcoming
 events, exercises a combined category/date/free query, and asserts the median of three warmed
@@ -94,12 +96,14 @@ production SLA and should be repeated against deployment-scale data.
 The event response and ingest models are Pydantic schemas exposed in `/docs`. Source and image
 URLs must use HTTP(S), timestamps must include an offset, coordinates must be within valid
 latitude/longitude ranges, and `end_at` cannot precede `start_at`. Optional fields retain their
-existing nullability. Unknown ingest category names are ignored.
+existing nullability. Ingest and event responses use category display names; unknown ingest
+category names are ignored.
 
-Official categories:
+Official categories (display name → slug, in display order):
 
-`Party`, `Festival`, `Târg / Expoziție`, `Tech & Meetups`, `Eveniment Local`, `Cultură`, `Sport`,
-`Altele`.
+`Party`→`party`, `Festival`→`festival`, `Târg / Expoziție`→`targ-expozitie`,
+`Tech & Meetups`→`tech-meetups`, `Eveniment Local`→`eveniment-local`, `Concert`→`concert`,
+`Cultură`→`cultura`, `Sport`→`sport`, `Altele`→`altele`.
 
 ```json
 {

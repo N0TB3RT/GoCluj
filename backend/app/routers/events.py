@@ -1,4 +1,5 @@
 from datetime import date, datetime, time, timedelta
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -8,7 +9,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.db import get_db
 from app.models import Category, Event
-from app.schemas import CategoryName, EventOut, EventPage, VenueOut
+from app.schemas import CategorySlug, EventOut, EventPage, VenueOut
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 _BUCHAREST = ZoneInfo("Europe/Bucharest")
@@ -92,18 +93,15 @@ def list_events(
             "and venue/location fields."
         ),
     ),
-    category: list[CategoryName] | None = Query(
+    category: list[CategorySlug] | None = Query(
         default=None,
-        description="Repeat to match events in any listed category (OR matching).",
+        description="Category slug; repeat to match events in any listed category (OR matching).",
     ),
-    today: bool | None = Query(
-        default=None,
-        description="Set true to include events overlapping today in Europe/Bucharest.",
-    ),
-    weekend: bool | None = Query(
+    when: Literal["today", "weekend"] | None = Query(
         default=None,
         description=(
-            "Set true to include events overlapping this Saturday–Sunday in Europe/Bucharest."
+            "Preset date window in Europe/Bucharest: 'today' or 'weekend' (this Saturday–Sunday); "
+            "matches overlapping events. Cannot be combined with date_from/date_to."
         ),
     ),
     date_from: date | None = Query(
@@ -129,27 +127,24 @@ def list_events(
         conditions.append(_event_search_filter(search_term))
 
     if category:
-        category_names = [item.value for item in category]
-        conditions.append(Event.categories.any(Category.name.in_(category_names)))
+        category_slugs = [item.value for item in category]
+        conditions.append(Event.categories.any(Category.slug.in_(category_slugs)))
     if free is not None:
         conditions.append(Event.is_free.is_(free))
 
     date_range_requested = date_from is not None or date_to is not None
-    date_modes_requested = sum(
-        (today is not None, weekend is not None, date_range_requested)
-    )
-    if date_modes_requested > 1:
+    if when is not None and date_range_requested:
         raise HTTPException(
             status_code=422,
-            detail="Use only one of today, weekend, or date_from/date_to.",
+            detail="Use either when or date_from/date_to, not both.",
         )
     if date_from is not None and date_to is not None and date_to < date_from:
         raise HTTPException(status_code=422, detail="date_to must be on or after date_from.")
 
-    if today:
+    if when == "today":
         start, end = _day_bounds(datetime.now(_BUCHAREST).date())
         _add_interval_filter(conditions, start, end)
-    elif weekend:
+    elif when == "weekend":
         start, end = _weekend_bounds(datetime.now(_BUCHAREST).date())
         _add_interval_filter(conditions, start, end)
     elif date_range_requested:
