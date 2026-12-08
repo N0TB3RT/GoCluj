@@ -1,38 +1,122 @@
 @import "tailwindcss";
 
+/*
+  GoCluj tokens. Palette: warm and light. A cream ground, white cards and a warm near-black ink, so the
+  event posters and the Cluj photo carry the colour; one deep red marks only the main action, the "Azi"
+  badge and the title's full stop. A warm dark ground is kept for the hero's title box, the "Surse"
+  diagram's hub and the footer. Type: Instrument Sans + DM Mono. Radius soft, buttons pill.
+*/
 @theme {
-  --font-sans: "Avenir Next", "Segoe UI", sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
 :root {
-  font-family: var(--font-sans);
-  color-scheme: dark;
-  color: #f2f5f3;
-  background: #0c1210;
+  /* palette: cream ground, white cards, warm ink (muted is 5.5:1 on the cream, white is 5.8:1 on the red) */
+  --p-bg: #f7f2ec; --p-surface: #ffffff; --p-ink: #1c1616; --p-muted: #6b605a;
+  --p-accent: #c4232b; --p-accent-ink: #ffffff; --p-action: #c4232b; --p-action-ink: #ffffff;
+  /* the sand band (#surse): a step darker than the cream, so the section reads as its own ground */
+  --p-inv-bg: #eee5da; --p-inv-surface: #f9f5f0; --p-inv-ink: #1c1616; --p-inv-muted: #645852;
+  --p-inv-accent: #c4232b; --p-inv-accent-ink: #ffffff; --p-inv-action: #c4232b; --p-inv-action-ink: #ffffff;
+  /* the warm dark ground: the hero's title box, the diagram's hub, the footer */
+  --p-dark: #1c1616; --p-dark-surface: #2a2222; --p-dark-ink: #f7f2ec; --p-dark-muted: #b9ada7;
+
+  /* working names; .ground-inverse and .ground-dark swap them */
+  --bg: var(--p-bg);
+  --surface: var(--p-surface);
+  --ink: var(--p-ink);
+  --muted: var(--p-muted);
+  --accent: var(--p-accent);
+  --action: var(--p-action);
+  --action-ink: var(--p-action-ink);
+  --link: #a81d24;            /* the red darkened to 6.6:1 for text and focus rings on the cream */
+  --line: rgb(28 22 22 / 11%);
+  --line-strong: rgb(28 22 22 / 22%);
+  --shadow: 28 22 22;         /* the ink as rgb channels, for soft shadows */
+
+  /* type (start.mjs, pairing instrument) */
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --t-h1: clamp(2.75rem, 1.55rem + 4.7vw, 5.2rem);
+  --t-h2: clamp(1.875rem, 1.2rem + 2.4vw, 3.1rem);
+  --t-h3: clamp(1.5rem, 1.3rem + .6vw, 1.75rem);
+  --t-card: clamp(1.125rem, 1.05rem + .25vw, 1.25rem);
+  --t-lead: clamp(1.0625rem, 1rem + .3vw, 1.25rem);
+  --t-body: 1rem;
+  --t-small: .875rem;
+  --t-label: .8125rem;
+
+  /* spacing scale 4 to 128 */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
+
+  /* rhythm */
+  --nav: 72px;
+  --padt: 120px;
+  --padb: 72px;
+  --gut: 80px;
+  --wrap: min(100% - 2 * var(--gut), 1280px);
+
+  /* radius: soft */
+  --r-lg: 20px; --r-md: 12px; --r-sm: 8px; --r-btn: 999px;
+
+  /*
+    Motion. UI feedback stays under 300ms (Timing); entrances ease out, travel eases in and out (Slow in,
+    slow out); a release overshoots and settles (Squash and stretch, Follow-through); a wind-up backs off
+    before it goes (Anticipation).
+  */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-release: 280ms;
+  --m-panel: 220ms;
+  --m-enter: 560ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-enter: cubic-bezier(.22, 1, .36, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-anticipate: cubic-bezier(.36, 0, .66, -.56);
+
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.625;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-variant-numeric: tabular-nums;
-  scroll-behavior: smooth;
-  --page-bg: #0c1210;
-  --surface: #151f1a;
-  --ink: #f2f5f3;
-  --muted: #acb9b1;
-  --line: #2c3b32;
-  --green: #b6ed87;
-  --green-soft: #243b29;
+  scroll-behavior: auto;
+  scroll-padding-top: 0;
+}
+
+@media (max-width: 1023px) {
+  :root { --gut: 48px; }
+}
+
+@media (max-width: 639px) {
+  :root { --nav: 56px; --padt: 96px; --padb: 48px; --gut: 24px; }
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  margin: 0;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
-  margin: 0;
 }
 
 button,
@@ -48,16 +132,44 @@ select {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-[tabindex]:focus-visible {
-  outline: 3px solid var(--green);
-  outline-offset: 3px;
+/* focus: 2px in the action colour, 2px off the control, never animated */
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+  transition: none;
 }
 
 ::selection {
-  color: #171c19;
-  background: #dceade;
+  color: #ffffff;
+  background: var(--link);
+}
+
+.ground-inverse {
+  --bg: var(--p-inv-bg);
+  --surface: var(--p-inv-surface);
+  --ink: var(--p-inv-ink);
+  --muted: var(--p-inv-muted);
+  --accent: var(--p-inv-accent);
+  --action: var(--p-inv-action);
+  --action-ink: var(--p-inv-action-ink);
+  --link: #a81d24;
+  --line: rgb(28 22 22 / 12%);
+  --line-strong: rgb(28 22 22 / 24%);
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.ground-dark {
+  --bg: var(--p-dark);
+  --surface: var(--p-dark-surface);
+  --ink: var(--p-dark-ink);
+  --muted: var(--p-dark-muted);
+  --link: #ff8a82;            /* the red lifted to 7.8:1 for text and focus rings on the dark ground */
+  --line: rgb(247 242 236 / 12%);
+  --line-strong: rgb(247 242 236 / 26%);
+  --shadow: 0 0 0;
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--bg);
 }

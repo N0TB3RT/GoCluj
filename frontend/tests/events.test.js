@@ -4,7 +4,7 @@ import {
   fetchEvent, fetchEvents, normalizeEvent, normalizeEventPage, safeImageUrl, safeSourceUrl,
 } from '../src/api/events.js'
 import { withEventSearch } from '../src/utils/eventSearch.js'
-import { formatEventDate, formatEventDateRange } from '../src/utils/eventDate.js'
+import { formatEventCount, formatEventDate, formatEventDateRange, startsToday } from '../src/utils/eventDate.js'
 
 const backendEvent = {
   id: 12, source_name: 'LiveTickets', source_url: 'https://www.livetickets.ro/bilete/balul-1',
@@ -42,7 +42,7 @@ test('requests GET /api/events with limit and offset and maps the page', async (
   assert.deepEqual(result.events[0], {
     id: 12, key: 'event-12', title: 'Balul Dinților de Lapte', description: 'Line one\n\nLine two',
     startAt: '2026-11-12T21:00:00+02:00', endAt: '2026-11-13T05:00:00+02:00',
-    venueName: 'MATTER', venueAddress: 'Str. Universității 3', price: '30 - 35 RON',
+    venueName: 'MATTER', venueAddress: 'Str. Universității 3', lat: 46.768, lng: 23.59, isFree: false, price: '30 - 35 RON',
     sourceName: 'LiveTickets', sourceUrl: backendEvent.source_url, imageUrl: backendEvent.image_url,
     imageUrlLarge: backendEvent.image_url_large,
   })
@@ -169,6 +169,35 @@ test('formats 00:00 to 23:59 ranges as whole days', () => {
   )
   assert.equal(formatEventDateRange('2026-11-12T00:00:00+02:00', null), formatEventDate('2026-11-12T00:00:00+02:00'))
   assert.match(formatEventDateRange('2026-11-12T00:00:00+02:00', null), /00:00/)
+})
+
+test('startsToday compares calendar days in Cluj, not in UTC', () => {
+  const noonInCluj = new Date('2026-11-12T10:00:00Z')
+  assert.equal(startsToday('2026-11-12T21:00:00+02:00', noonInCluj), true)
+  assert.equal(startsToday('2026-11-13T21:00:00+02:00', noonInCluj), false)
+  // 00:30 on 13 November in Cluj is still 12 November in UTC
+  const justAfterMidnight = new Date('2026-11-12T22:30:00Z')
+  assert.equal(startsToday('2026-11-12T23:00:00+02:00', justAfterMidnight), false)
+  assert.equal(startsToday('2026-11-13T00:15:00+02:00', justAfterMidnight), true)
+  assert.equal(startsToday('2026-11-12', noonInCluj), true)
+  // an exhibition that opened earlier is ongoing, not "today"
+  assert.equal(startsToday('2026-10-01T10:00:00+03:00', noonInCluj), false)
+  assert.equal(startsToday(null, noonInCluj), false)
+  assert.equal(startsToday('not a date', noonInCluj), false)
+})
+
+test('formatEventCount uses the Romanian plural with "de" from 20', () => {
+  assert.equal(formatEventCount(0), '0 evenimente')
+  assert.equal(formatEventCount(1), '1 eveniment')
+  assert.equal(formatEventCount(2), '2 evenimente')
+  assert.equal(formatEventCount(19), '19 evenimente')
+  assert.equal(formatEventCount(20), '20 de evenimente')
+  assert.equal(formatEventCount(101), '101 evenimente')
+  assert.equal(formatEventCount(119), '119 evenimente')
+  assert.equal(formatEventCount(120), '120 de evenimente')
+  assert.equal(formatEventCount(131), '131 de evenimente')
+  assert.equal(formatEventCount(200), '200 de evenimente')
+  assert.equal(formatEventCount(undefined), '0 evenimente')
 })
 
 test('rejects malformed pages instead of pretending there are no events', async () => {

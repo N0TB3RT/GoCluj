@@ -24,6 +24,26 @@ export function formatEventDate(value) {
   })
 }
 
+const dayKey = (date, timeZone) => new Intl.DateTimeFormat('en-CA', {
+  timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(date)
+
+// True when the event starts on today's date in Cluj (Europe/Bucharest). Ongoing multi-day events
+// (an exhibition that opened last month) are not "today", so the badge stays rare.
+export function startsToday(start, now = new Date()) {
+  const from = parseEventDate(start)
+  if (!from) return false
+  return dayKey(from.date, from.timeZone) === dayKey(now, TIME_ZONE)
+}
+
+// "1 eveniment", "19 evenimente", "20 de evenimente", "105 evenimente", "131 de evenimente".
+export function formatEventCount(count) {
+  const n = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0
+  if (n === 1) return '1 eveniment'
+  const rest = n % 100
+  return n >= 20 && (rest === 0 || rest >= 20) ? `${n} de evenimente` : `${n} evenimente`
+}
+
 export function formatEventDateRange(start, end) {
   const from = parseEventDate(start)
   if (!from) return null
