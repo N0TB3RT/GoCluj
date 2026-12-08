@@ -107,7 +107,7 @@ function SiteHeader({ skipTo = '#continut' }) {
       <div className="nav__bar wrap">
         <a className="skip-link" href={skipTo}>Sari la conținut</a>
         <NavLink className="nav__brand" {...target('#top')} aria-label="GoCluj, pagina principală" onClick={() => closeMenu()}>
-          <img className="brand-image" src="/images/gocluj-dark.svg" alt="GoCluj" width="150" height="40" />
+          <img className="brand-image" src="/images/gocluj-white.svg" alt="GoCluj" width="150" height="40" />
         </NavLink>
         <div className="nav__end">
           <nav aria-label="Navigare principală" className="nav__words">
