@@ -252,10 +252,9 @@ body { background: var(--bg); color: var(--ink); }
   inset: 0 0 auto;
   z-index: 10;
   height: var(--nav);
-  border-bottom: 1px solid var(--line);
-  background: rgb(14 10 10 / 80%);
-  -webkit-backdrop-filter: saturate(1.4) blur(12px);
-  backdrop-filter: saturate(1.4) blur(12px);
+  /* solid black: the photo and the red glows never tint it */
+  border-bottom: 1px solid rgb(245 238 232 / 8%);
+  background: #000;
 }
 .nav__bar {
   position: relative;
@@ -300,9 +299,10 @@ body { background: var(--bg); color: var(--ink); }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 8px;
-  height: 1px;
-  background: currentColor;
+  bottom: 7px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--grad-action);   /* the underline draws in red */
   transform: scaleX(0);
   transform-origin: right;
   transition: transform var(--m-out) var(--ease-out);
@@ -317,7 +317,17 @@ body { background: var(--bg); color: var(--ink); }
 /* phone: the menu button instead of the words. A tablet keeps the words in the bar. */
 @media (max-width: 767px) {
   .nav__words { display: none; }
-  .nav__toggle { --btn-h: 44px; display: inline-flex; padding: 0 16px; }
+  /* the menu button in red, like the other main buttons */
+  .nav__toggle {
+    --btn-h: 44px;
+    display: inline-flex;
+    padding: 0 16px;
+    border-color: transparent;
+    background: var(--grad-action);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 8px 20px -10px rgb(var(--glow) / 80%);
+  }
+  .nav__toggle:hover { border-color: transparent; background: linear-gradient(180deg, #ea4b52, #b51b24); }
 }
 @media (max-width: 639px) {
   .brand-image { width: 112px; }
@@ -331,7 +341,7 @@ body { background: var(--bg); color: var(--ink); }
   display: flex;
   flex-direction: column;
   padding: 16px var(--gut) calc(32px + env(safe-area-inset-bottom));
-  background: var(--bg);
+  background: #000;   /* continues the black header it opens from */
   visibility: hidden;
   touch-action: none;
   clip-path: circle(0 at var(--ox, 100%) var(--oy, 0));
