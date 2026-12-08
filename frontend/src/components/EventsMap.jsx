@@ -62,10 +62,16 @@ function EventPopup({ event }) {
   )
 }
 
-export default function EventsMap({ events, onBoundsChange }) {
+// `embedded`: the map sits inside a longer page, so the wheel scrolls the page (zoom with the
+// buttons) and on a phone one finger scrolls past it too.
+export default function EventsMap({ events, onBoundsChange, embedded = false }) {
   const located = useMemo(() => events.filter((event) => event.lat !== null && event.lng !== null), [events])
+  const touch = embedded && L.Browser.mobile
   return (
-    <MapContainer className="gc-map events-map" center={CLUJ_CENTER} zoom={13} minZoom={4} maxZoom={19} attributionControl={false}>
+    <MapContainer
+      className="gc-map events-map" center={CLUJ_CENTER} zoom={13} minZoom={4} maxZoom={19} attributionControl={false}
+      scrollWheelZoom={!embedded} dragging={!touch} touchZoom={!touch}
+    >
       <TileLayer url={OSM_TILES} attribution={OSM_ATTRIBUTION} maxZoom={19} />
       <AttributionControl prefix={false} />
       <BoundsWatcher onChange={onBoundsChange} />

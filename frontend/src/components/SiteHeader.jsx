@@ -112,9 +112,7 @@ function SiteHeader({ skipTo = '#continut' }) {
         <div className="nav__end">
           <nav aria-label="Navigare principală" className="nav__words">
             <NavLink className="nav__word" {...target('#evenimente')}>Evenimente</NavLink>
-            <Link className="nav__word" to="/harta" aria-current={onMap ? 'page' : undefined}>Hartă</Link>
-            <NavLink className="nav__word" {...target('#surse')}>Surse</NavLink>
-          </nav>
+            <Link className="nav__word" to="/harta" aria-current={onMap ? 'page' : undefined}>Hartă</Link>          </nav>
           <button
             ref={menuButtonRef}
             type="button"
@@ -145,9 +143,8 @@ function SiteHeader({ skipTo = '#continut' }) {
         <nav aria-label="Meniu" className="sheet__links">
           <NavLink className="sheet__link" style={{ '--i': 0 }} {...target('#evenimente')} onClick={() => closeMenu()}>Evenimente</NavLink>
           <Link className="sheet__link" style={{ '--i': 1 }} to="/harta" aria-current={onMap ? 'page' : undefined} onClick={() => closeMenu()}>Hartă</Link>
-          <NavLink className="sheet__link" style={{ '--i': 2 }} {...target('#surse')} onClick={() => closeMenu()}>Surse</NavLink>
         </nav>
-        <p className="sheet__hint" style={{ '--i': 3 }}>Trage în jos ca să închizi meniul.</p>
+        <p className="sheet__hint" style={{ '--i': 2 }}>Trage în jos ca să închizi meniul.</p>
       </div>
     </header>
   )

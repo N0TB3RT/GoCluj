@@ -16,7 +16,9 @@ export default defineConfig(({ mode }) => {
       host: true,
       port: 3000,
       proxy,
-      watch: { usePolling: true },
+      // Polling (the bind mount sends no file events) stats every watched file in a loop; check
+      // folders full of throwaway files would keep Node's thread pool busy and slow the /api proxy.
+      watch: { usePolling: true, ignored: ['**/.taste-skill/**', '**/shots/**', '**/dist/**'] },
     },
     preview: { proxy },
   }

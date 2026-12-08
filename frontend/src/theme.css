@@ -20,7 +20,7 @@
   --red-hi: #e23b43; --red-lo: #a3161e;
   --grad-action: linear-gradient(180deg, var(--red-hi), var(--red-lo));
   --glow: 196 35 43;            /* the red as rgb channels, for radial glows */
-  /* the second ground (#surse): a step lighter, so the section reads as its own band */
+  /* the second ground: a step lighter, for a section that reads as its own band */
   --p-inv-bg: #150f0f; --p-inv-surface: #211818; --p-inv-ink: #f5eee8; --p-inv-muted: #b3a59e;
   --p-inv-accent: #c4232b; --p-inv-accent-ink: #ffffff; --p-inv-action: #c4232b; --p-inv-action-ink: #ffffff;
   /* the deepest ground: the hero's title box, the footer */

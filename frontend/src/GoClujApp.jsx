@@ -1,20 +1,20 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import EventFilters from './components/EventFilters.jsx'
+import EventsMapPanel from './components/EventsMapPanel.jsx'
 import EventsList from './components/EventsList.jsx'
-import { PinIcon } from './components/Icons.jsx'
+import { ArrowIcon, PinIcon } from './components/Icons.jsx'
 import RefreshButton from './components/RefreshButton.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import SiteHeader from './components/SiteHeader.jsx'
-import SourcesSection from './components/SourcesSection.jsx'
 import useEvents from './hooks/useEvents.js'
 import useFeedFilters from './hooks/useFeedFilters.js'
 import { formatEventCount } from './utils/eventDate.js'
 
 /*
   The page is a tool first: a photo banner of Cluj with the title, then straight into the list, with
-  its search and filters on top (the category chips appear once /api/categories answers). Then where the
-  events come from, and the footer. Palette and buttons: theme.css and site.css.
+  its search and filters on top (the category chips appear once /api/categories answers). Then the same
+  events on a map of Cluj, and the footer. Palette and buttons: theme.css and site.css.
 */
 function GoClujApp() {
   const { filters, apiFilters, categories, updateFilters, clearFilters, filtered, search } = useFeedFilters()
@@ -86,7 +86,25 @@ function GoClujApp() {
           </div>
         </section>
 
-        <SourcesSection sampleEvent={events[0] ?? null} />
+        {/* The list's events on the map, with the list's filters; /harta is the same map full size. */}
+        <section id="harta" tabIndex={-1} aria-labelledby="map-heading" className="section section--map">
+          <div className="wrap">
+            <EventsMapPanel
+              apiFilters={apiFilters}
+              filtered={filtered}
+              onClearFilters={clearFilters}
+              listHref="#evenimente"
+              title="Evenimentele pe hartă"
+              titleId="map-heading"
+              embedded
+              action={(
+                <Link className="text-btn btn--map" to={`/harta${search}`}>
+                  <span>Deschide harta mare</span> <ArrowIcon />
+                </Link>
+              )}
+            />
+          </div>
+        </section>
       </main>
       <SiteFooter />
     </>

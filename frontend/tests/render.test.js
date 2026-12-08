@@ -56,6 +56,15 @@ test('feed search input initializes from q in the URL', () => {
   assert.match(html, /<input[^>]*id="event-search"[^>]*value="teatru"/)
 })
 
+test('home page shows the map under the list, in place of the sources section', () => {
+  const html = renderFeed(['/?q=teatru'])
+  assert.match(html, /<section id="harta"[^>]*aria-labelledby="map-heading"/)
+  assert.match(html, /<h2 id="map-heading"[^>]*>Evenimentele pe hartă<\/h2>/)
+  assert.match(html, /href="\/harta\?q=teatru"[^>]*>.*Deschide harta mare/)
+  assert.ok(html.indexOf('id="evenimente"') < html.indexOf('id="harta"'))
+  assert.doesNotMatch(html, /id="surse"|De unde vin evenimentele/)
+})
+
 test('card renders the required fields, source label, date range and detail link', () => {
   const html = render({ status: 'success', events: events() })
   for (const expected of [

@@ -27,8 +27,7 @@ function SiteFooter() {
           <nav aria-label="Linkuri în subsol" className="closing__links">
             <h3 className="closing__head">Pagina</h3>
             <To className="closing__link" {...target('#evenimente')}>Evenimente</To>
-            <To className="closing__link" {...target('#surse')}>Surse</To>
-            <To className="closing__link" {...target('#top')}>Începutul paginii</To>
+            <Link className="closing__link" to="/harta">Hartă</Link>            <To className="closing__link" {...target('#top')}>Începutul paginii</To>
           </nav>
           <p className="closing__legal">© {year} GoCluj. Numele, pozele și prețurile evenimentelor aparțin organizatorilor și site-urilor sursă.</p>
         </div>
