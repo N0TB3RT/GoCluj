@@ -22,19 +22,19 @@ function EventLocation({ event }) {
   if (event.lat === null || event.lng === null) return null
   const osm = `https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lng}#map=17/${event.lat}/${event.lng}`
   return (
-    <section className="detail-location" aria-labelledby="detail-location-title">
-      <h2 id="detail-location-title" className="detail-location__title">Unde</h2>
+    <section className="detail-section detail-location" aria-labelledby="detail-location-title">
+      <h2 id="detail-location-title" className="detail-section__title">Pe hartă</h2>
       <div className="mini-map-frame" data-minimap="true">
         <Suspense fallback={<div className="mini-map mini-map--placeholder" aria-hidden="true" />}>
           <EventMiniMap lat={event.lat} lng={event.lng} title={event.venueName} />
         </Suspense>
+        <p className="mini-map-frame__foot">
+          <span className="mini-map-frame__venue">{event.venueName}</span>
+          <a className="text-btn" href={osm} target="_blank" rel="noopener noreferrer" aria-label="Deschide locul în OpenStreetMap (filă nouă)">
+            Deschide în OpenStreetMap <ExternalIcon size={16} />
+          </a>
+        </p>
       </div>
-      <p className="detail-location__foot">
-        <span>{event.venueName}{event.venueAddress ? `, ${event.venueAddress}` : ''}</span>
-        <a className="text-btn" href={osm} target="_blank" rel="noopener noreferrer" aria-label="Deschide locul în OpenStreetMap (filă nouă)">
-          Deschide în OpenStreetMap <ExternalIcon size={16} />
-        </a>
-      </p>
     </section>
   )
 }
@@ -63,6 +63,12 @@ export default function EventDetail({ status, event, error, onRetry }) {
   )
 
   const dateLabel = formatEventDateRange(event.startAt, event.endAt)
+  /*
+    Two rows on a wide screen. Above: the poster, and beside it what decides a visit (title, when,
+    where) ending on the price and the ticket button, all on the first screen. Below: the description
+    under the poster and the map beside it. On a phone everything stacks in that reading order and the
+    price + ticket bar stays at the foot of the screen.
+  */
   return (
     <article className="event-detail">
       <BackLink />
@@ -70,37 +76,45 @@ export default function EventDetail({ status, event, error, onRetry }) {
         <EventImage url={event.imageUrlLarge} fallbackUrl={event.imageUrl} className="event-detail-media" eager />
         {startsToday(event.startAt) && <span className="badge-today">Azi</span>}
       </div>
-      {/* On a wide screen the body sits beside the photo, so the ticket button is on the first screen. */}
-      <div className="event-detail__body">
+
+      <div className="event-detail__summary">
         <div className="event-detail__head">
-          <p className="event-detail__source">{event.sourceName || 'Cluj-Napoca'}</p>
+          <p className="event-detail__source">{event.sourceName ? `Din ${event.sourceName}` : 'Cluj-Napoca'}</p>
           <h1 className="event-detail__title">{event.title}</h1>
         </div>
-        <dl className="event-details detail-facts">
-          <div><dt>Data</dt><dd>{dateLabel ? <time dateTime={event.startAt}>{dateLabel}</time> : 'Data va fi anunțată'}</dd></div>
+        <dl className="detail-facts">
           <div>
-            <dt>Locație</dt>
+            <dt>Când</dt>
+            <dd>{dateLabel ? <time dateTime={event.startAt}>{dateLabel}</time> : 'Data va fi anunțată'}</dd>
+          </div>
+          <div>
+            <dt>Unde</dt>
             <dd>{event.venueName}{event.venueAddress && <span className="detail-address">{event.venueAddress}</span>}</dd>
           </div>
-          <div><dt>Preț</dt><dd>{event.price}</dd></div>
-          {event.sourceName && <div><dt>Sursă</dt><dd>{event.sourceName}</dd></div>}
         </dl>
-        {/* The source link stays above the description so it is visible without scrolling; on a phone it
-            stays at the foot of the screen, under the thumb (Fitts). */}
         <div className="detail-actions detail-actions--ticket">
-          {event.sourceUrl ? (
-            <div className="ticket-cta">
-              <a className="btn btn--primary btn--lg btn--ticket" href={event.sourceUrl} target="_blank" rel="noopener noreferrer"
-                aria-label={`${TICKET_LABEL}: se deschide ${sourceSite(event)} (filă nouă)`}>
-                <span>{TICKET_LABEL}</span> <ExternalIcon />
-              </a>
-              <p className="ticket-cta__note">Se deschide pe {sourceSite(event)}, într-o filă nouă.</p>
-            </div>
-          ) : <p className="source-unavailable">Sursa originală nu este disponibilă.</p>}
+          <div className="ticket-cta">
+            <p className="ticket-cta__price"><span>Preț</span> <strong>{event.price}</strong></p>
+            {event.sourceUrl ? (
+              <>
+                <a className="btn btn--primary btn--lg btn--ticket" href={event.sourceUrl} target="_blank" rel="noopener noreferrer"
+                  aria-label={`${TICKET_LABEL}: se deschide ${sourceSite(event)} (filă nouă)`}>
+                  <span>{TICKET_LABEL}</span> <ExternalIcon />
+                </a>
+                <p className="ticket-cta__note">Se deschide pe {sourceSite(event)}, într-o filă nouă.</p>
+              </>
+            ) : <p className="source-unavailable">Sursa originală nu este disponibilă.</p>}
+          </div>
         </div>
-        <EventLocation event={event} />
-        {event.description && <p className="event-description">{event.description}</p>}
       </div>
+
+      {event.description && (
+        <section className="detail-section detail-about" aria-labelledby="detail-about-title">
+          <h2 id="detail-about-title" className="detail-section__title">Despre eveniment</h2>
+          <p className="event-description">{event.description}</p>
+        </section>
+      )}
+      <EventLocation event={event} />
     </article>
   )
 }

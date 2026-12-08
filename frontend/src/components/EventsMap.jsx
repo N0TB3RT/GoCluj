@@ -1,6 +1,6 @@
 import L from 'leaflet'
 import { useEffect, useMemo, useRef } from 'react'
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { AttributionControl, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import 'react-leaflet-cluster/dist/assets/MarkerCluster.css'
 import { Link } from 'react-router-dom'
@@ -65,8 +65,9 @@ function EventPopup({ event }) {
 export default function EventsMap({ events, onBoundsChange }) {
   const located = useMemo(() => events.filter((event) => event.lat !== null && event.lng !== null), [events])
   return (
-    <MapContainer className="gc-map events-map" center={CLUJ_CENTER} zoom={13} minZoom={4} maxZoom={19}>
+    <MapContainer className="gc-map events-map" center={CLUJ_CENTER} zoom={13} minZoom={4} maxZoom={19} attributionControl={false}>
       <TileLayer url={OSM_TILES} attribution={OSM_ATTRIBUTION} maxZoom={19} />
+      <AttributionControl prefix={false} />
       <BoundsWatcher onChange={onBoundsChange} />
       <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} showCoverageOnHover={false} maxClusterRadius={48}>
         {located.map((event) => (

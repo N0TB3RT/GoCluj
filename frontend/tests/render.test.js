@@ -130,10 +130,20 @@ test('the main action reads "Bilete / Vezi sursa" and says where it opens', () =
   assert.match(noSource, /Sursa originală nu este disponibilă/)
 })
 
+test('the detail page reads in order: facts, price and ticket, then description and map', () => {
+  const html = renderDetail({ status: 'success', event: events({ venue: { ...rawEvent.venue, lat: 46.77, lng: 23.59 } })[0] })
+  const at = (text) => html.indexOf(text)
+  for (const text of ['Când', 'Unde', 'Preț', 'Bilete / Vezi sursa', 'Despre eveniment', 'Pe hartă']) assert.ok(at(text) > -1, text)
+  assert.ok(at('Când') < at('Preț') && at('Preț') < at('Bilete / Vezi sursa'))
+  assert.ok(at('Bilete / Vezi sursa') < at('Despre eveniment') && at('Despre eveniment') < at('Pe hartă'))
+  // the source is named once above the title and on the button's note, not again as a fact
+  assert.doesNotMatch(html, /<dt>Sursă<\/dt>/)
+})
+
 test('the detail page shows a mini-map only when the venue has coordinates', () => {
   const located = renderDetail({ status: 'success', event: events({ venue: { ...rawEvent.venue, lat: 46.77, lng: 23.59 } })[0] })
   assert.match(located, /data-minimap="true"/)
-  assert.match(located, /Unde<\/h2>/)
+  assert.match(located, /Pe hartă<\/h2>/)
   assert.match(located, /href="https:\/\/www\.openstreetmap\.org\/\?mlat=46\.77&amp;mlon=23\.59#map=17\/46\.77\/23\.59"/)
   for (const venue of [rawEvent.venue, { ...rawEvent.venue, lat: 46.77 }, { ...rawEvent.venue, lat: '46.77', lng: '23.59' }]) {
     assert.doesNotMatch(renderDetail({ status: 'success', event: events({ venue })[0] }), /data-minimap/)

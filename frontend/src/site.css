@@ -822,16 +822,20 @@ html.m-enter .hero[data-enter] .hero__dot { animation: dot-pop 320ms var(--ease-
 }
 
 /* ---------- Event detail ---------- */
-.detail-shell { padding-top: calc(var(--nav) + 24px); padding-bottom: 96px; }
-.event-detail { max-width: 880px; }
-.back-link { margin-bottom: 12px; transition: transform var(--m-out) var(--ease-out); }
+/* ---------- The event page ----------
+   Phone and tablet: one column in reading order (poster, title, when and where, price and ticket,
+   description, map). From 1024px two rows: the poster beside the summary, then the description under
+   the poster and the map beside it, so both columns end level and nothing floats in empty space. */
+.detail-shell { padding-top: calc(var(--nav) + 24px); padding-bottom: 112px; }
+.event-detail { display: grid; max-width: 720px; margin: 0 auto; }
+.back-link { justify-self: start; margin-bottom: 16px; transition: transform var(--m-out) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .back-link:hover { transform: translateX(-3px); transition-duration: var(--m-in); }
 }
 .event-detail__media { position: relative; }
 .event-detail-media { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); view-transition-name: event-media; }
-.event-detail__head { margin-top: 32px; }
-.event-detail__source { margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.event-detail__summary { display: grid; align-content: start; margin-top: 32px; }
+.event-detail__source { margin: 0 0 12px; color: var(--link); font-family: var(--font-mono); font-size: 13px; }
 .event-detail__title {
   width: fit-content;
   margin: 0;
@@ -844,65 +848,129 @@ html.m-enter .hero[data-enter] .hero__dot { animation: dot-pop 320ms var(--ease-
   overflow-wrap: anywhere;
   view-transition-name: event-title;
 }
+
+/* when and where: the two facts that decide a visit, as a label over a value */
 .detail-facts {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 24px;
-  margin: 32px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px 32px;
+  margin: 28px 0;
   padding: 24px 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-.detail-facts > div { display: block; }
-.detail-facts dd { font-size: 16px; }
-.detail-address { display: block; color: var(--muted); font-size: 14px; }
+.detail-facts > div { display: grid; align-content: start; gap: 4px; }
+.detail-facts dt,
+.ticket-cta__price span { color: var(--muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.detail-facts dd { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.4; }
+.detail-address { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; font-weight: 400; }
+
+/* the price and the page's one main action, on one card: the price first, then the button full width */
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.detail-actions--ticket .btn { min-width: 280px; }
-.event-description { max-width: 62ch; margin: 48px 0 0; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+.ticket-cta {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(var(--shadow) / 6%), 0 28px 48px -36px rgb(var(--shadow) / 40%);
+}
+.ticket-cta__price { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; }
+.ticket-cta__price strong {
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: var(--display-weight);
+  line-height: 1.15;
+  letter-spacing: var(--display-tracking);
+  text-align: right;
+}
+.ticket-cta .btn--ticket { width: 100%; justify-content: center; }
+.ticket-cta__note { margin: -4px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+.ticket-cta .source-unavailable { margin: 0; text-align: left; }
+
+/* the sections below: one heading style, the description at a reading measure */
+.detail-section { margin-top: 56px; }
+.detail-section__title {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--display-weight);
+  line-height: 1.2;
+  letter-spacing: var(--display-tracking);
+}
+.event-description { max-width: 65ch; margin: 0; font-size: 17px; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+.mini-map-frame { isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.mini-map { width: 100%; height: 300px; background: var(--p-inv-bg); }
+.mini-map-frame__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin: 0;
+  padding: 4px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.mini-map-frame__venue { font-weight: 500; }
+
 @media (min-width: 1024px) {
-  /* the photo on the left, the title, facts and ticket on the right: the main action stays above the fold */
   .event-detail {
-    display: grid;
     max-width: none;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      "back back"
+      "media summary"
+      "about summary"
+      "about place";
+    grid-template-rows: auto auto auto 1fr;
     column-gap: clamp(40px, 5vw, 80px);
     align-items: start;
   }
-  .event-detail > .back-link { grid-column: 1 / -1; justify-self: start; }
-  .event-detail__head { margin-top: 0; }
+  /* the description starts right under the poster, beside the rest of the summary; the map follows the\r
+     summary. No description: the map takes its place under the poster. */
+  .event-detail:not(:has(.detail-about)) {
+    grid-template-areas:
+      "back back"
+      "media summary"
+      "place .";
+  }
+  .back-link { grid-area: back; }
+  .event-detail__media { grid-area: media; }
+  .event-detail__summary { grid-area: summary; margin-top: 0; }
+  .detail-about { grid-area: about; }
+  .detail-location { grid-area: place; }
   .event-detail__title { font-size: clamp(2rem, 1rem + 2.2vw, 3rem); }
-  .detail-facts { grid-template-columns: 1fr 1fr; margin: 28px 0; }
-  .event-description { margin-top: 40px; }
+  .detail-about { margin-top: 48px; }
+  .detail-location { margin-top: 56px; }
 }
 @media (max-width: 639px) {
-  /* Fitts: the ticket button stays at the foot of the screen, under the thumb */
+  /* the summary's box steps aside so the ticket bar can stay at the foot of the screen down the page */
+  .event-detail__summary { display: contents; }
+  .event-detail__head { margin-top: 28px; }
+  .detail-facts { margin-bottom: 0; border-bottom: 0; }
+  /* Fitts: the price and the ticket button stay at the foot of the screen, under the thumb */
   .detail-actions--ticket {
     position: sticky;
     bottom: 0;
     z-index: 5;
+    /* placed last, so "sticky at the bottom" holds from the first screen to the end of the page */
+    order: 1;
+    margin-top: 40px !important;
     margin: 0 calc(-1 * var(--gut));
     padding: 12px var(--gut) calc(12px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--bg);
   }
-  .detail-actions .btn { width: 100%; min-width: 0; }
-}
-
-/* ---------- The ticket call to action, the map (FE-04) and the mini-map (FE-03) ---------- */
-/* the page's one main action, set apart on a red-tinted panel; on a phone it is the sticky bar instead */
-.ticket-cta {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  width: 100%;
-  padding: 20px;
-  border: 1px solid rgb(196 35 43 / 26%);
-  border-radius: var(--r-lg);
-  background: #fbece7;
-}
-.ticket-cta__note { margin: 0; color: var(--muted); font-size: 13px; }
-@media (max-width: 639px) {
-  .ticket-cta { justify-items: stretch; gap: 6px; padding: 0; border: 0; background: none; }
-  .ticket-cta__note { text-align: center; font-size: 12px; }
+  .ticket-cta { grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .ticket-cta__price { flex-direction: column; align-items: flex-start; gap: 0; max-width: 9rem; }
+  .ticket-cta__price strong { font-size: 1.125rem; text-align: left; }
+  .ticket-cta__note { display: none; }
+  .ticket-cta .btn--ticket { min-width: 0; padding-inline: 16px; }
+  .detail-section { margin-top: 40px; }
+  .mini-map { height: 240px; }
 }
 
 .nav__word[aria-current='page']::after { transform: scaleX(1); }
@@ -1011,21 +1079,6 @@ html.m-enter .hero[data-enter] .hero__dot { animation: dot-pop 320ms var(--ease-
   text-decoration: none;
 }
 .gc-map a.map-popup__link:hover { text-decoration: underline; }
-
-.detail-location { margin-top: 40px; }
-.detail-location__title { margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; }
-.mini-map-frame { isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--p-inv-bg); }
-.mini-map { width: 100%; height: 260px; }
-.detail-location__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 16px;
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-}
 
 /* the card-to-page flight: slow in, slow out, under 400ms */
 ::view-transition-group(event-media),
