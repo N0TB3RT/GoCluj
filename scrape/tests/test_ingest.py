@@ -67,3 +67,29 @@ def test_5xx_gives_up_after_three_attempts(jsonl):
     session = FakeSession(500)
     assert not ingest.ingest_files([jsonl], "http://api", "t", 50, session=session)
     assert len(session.calls) == 3
+
+
+def test_trigger_geocoding_derives_url_and_sends_token():
+    session = FakeSession(202)
+    assert ingest.trigger_geocoding("http://backend:8000/api/ingest/events", "secret", session)
+    call = session.calls[0]
+    assert call["url"] == "http://backend:8000/api/ingest/geocode"
+    assert call["headers"] == {"X-Ingest-Token": "secret"}
+    assert call["timeout"] == ingest.GEOCODE_TIMEOUT_S
+
+
+def test_trigger_geocoding_swallows_http_error(caplog):
+    session = FakeSession(401)
+    with caplog.at_level(logging.WARNING, logger="ingest"):
+        assert not ingest.trigger_geocoding("http://api/ingest/events", "bad", session)
+    assert "HTTP 401" in caplog.text
+
+
+def test_trigger_geocoding_swallows_connection_error(caplog):
+    class Broken:
+        def post(self, *args, **kwargs):
+            raise ingest.requests.ConnectionError("boom")
+
+    with caplog.at_level(logging.WARNING, logger="ingest"):
+        assert not ingest.trigger_geocoding("http://api/ingest/events", "t", Broken())
+    assert "boom" in caplog.text

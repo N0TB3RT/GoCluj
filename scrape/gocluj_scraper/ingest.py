@@ -11,12 +11,14 @@ import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import urljoin
 
 import requests
 
 logger = logging.getLogger("ingest")
 
 TIMEOUT_S = 30
+GEOCODE_TIMEOUT_S = 10
 MAX_ATTEMPTS = 3
 
 
@@ -72,6 +74,22 @@ def ingest_files(
             ok = False
     logger.info("ingest: sent %d/%d events", sent, len(events))
     return ok
+
+
+def trigger_geocoding(ingest_url: str, token: str, session=None) -> bool:
+    """Ask the backend to geocode new venues. Best effort: failures only log a warning."""
+    url = urljoin(ingest_url, "geocode")
+    session = session or requests.Session()
+    try:
+        resp = session.post(url, headers={"X-Ingest-Token": token}, timeout=GEOCODE_TIMEOUT_S)
+    except requests.RequestException as exc:
+        logger.warning("Geocoding trigger failed: %s", exc)
+        return False
+    if resp.status_code >= 300:
+        logger.warning("Geocoding trigger rejected (HTTP %d)", resp.status_code)
+        return False
+    logger.info("Geocoding triggered: %s", url)
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:

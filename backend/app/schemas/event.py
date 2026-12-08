@@ -107,6 +107,16 @@ class EventFilters(BaseModel):
         bool | None,
         Field(description="Filter by is_free exactly; null values match neither true nor false."),
     ] = None
+    bbox: Annotated[
+        str | None,
+        Field(
+            max_length=200,
+            description=(
+                "Geographic bounding box in the format min_lng,min_lat,max_lng,max_lat. "
+                "Only events within these bounds are returned."
+            ),
+        ),
+    ] = None
 
     @model_validator(mode="after")
     def check_date_window(self) -> "EventFilters":

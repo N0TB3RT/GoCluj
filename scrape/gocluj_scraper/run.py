@@ -15,7 +15,7 @@ from scrapy.spiderloader import SpiderLoader
 from scrapy.utils.project import get_project_settings
 
 from gocluj_scraper.feeds import run_file
-from gocluj_scraper.ingest import ingest_files
+from gocluj_scraper.ingest import ingest_files, trigger_geocoding
 
 logger = logging.getLogger("run")
 
@@ -54,12 +54,11 @@ def main(argv: list[str] | None = None) -> int:
 
     ingest_ok = True
     if good:
-        ingest_ok = ingest_files(
-            good,
-            os.getenv("INGEST_URL"),
-            os.getenv("INGEST_TOKEN", ""),
-            int(os.getenv("INGEST_BATCH_SIZE", "50")),
-        )
+        ingest_url = os.getenv("INGEST_URL")
+        token = os.getenv("INGEST_TOKEN", "")
+        ingest_ok = ingest_files(good, ingest_url, token, int(os.getenv("INGEST_BATCH_SIZE", "50")))
+        if ingest_ok and ingest_url:  # best effort; never affects the exit code
+            trigger_geocoding(ingest_url, token)
     failed = [n for n, ok in results.items() if not ok]
     logger.info(
         "Done: ok=%s failed=%s ingest_ok=%s", sorted(set(results) - set(failed)), failed, ingest_ok
