@@ -44,6 +44,10 @@ services:
     environment:
       # Caddy site address, e.g. staging.gocluj.me. Set in .env for prod.
       DOMAIN: ${DOMAIN:-localhost}
+      # ACME CA for certificates; override in .env if LE rate-limits us.
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+      # Contact email for the ACME account (required by some CAs).
+      ACME_EMAIL: ${ACME_EMAIL:-admin@gocluj.app}
     depends_on:
       - backend
 

@@ -8,3 +8,12 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    volumes:
+      # Persist Caddy's certs/accounts so redeploys don't re-issue
+      # certificates and hit ACME rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
