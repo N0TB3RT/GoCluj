@@ -9,7 +9,7 @@ function SiteFooter() {
   const target = (hash) => (isHome ? { href: hash } : { to: `/${hash}` })
   const year = new Date().getFullYear()
   return (
-    <footer className="closing ground-dark" aria-labelledby="closing-title">
+    <footer className="closing ground-dark" data-glow="end" aria-labelledby="closing-title">
       <div className="wrap closing__wrap">
         <div className="closing__close">
           <h2 id="closing-title" className="closing__title">Programul Clujului, <span className="nowrap">într-o</span> singură listă</h2>
@@ -27,7 +27,8 @@ function SiteFooter() {
           <nav aria-label="Linkuri în subsol" className="closing__links">
             <h3 className="closing__head">Pagina</h3>
             <To className="closing__link" {...target('#evenimente')}>Evenimente</To>
-            <Link className="closing__link" to="/harta">Hartă</Link>            <To className="closing__link" {...target('#top')}>Începutul paginii</To>
+            <Link className="closing__link" to="/harta">Hartă</Link>
+            <To className="closing__link" {...target('#top')}>Începutul paginii</To>
           </nav>
           <p className="closing__legal">© {year} GoCluj. Numele, pozele și prețurile evenimentelor aparțin organizatorilor și site-urilor sursă.</p>
         </div>

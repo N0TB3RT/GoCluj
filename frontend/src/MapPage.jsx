@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useLayoutEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import EventFilters from './components/EventFilters.jsx'
 import EventsMapPanel from './components/EventsMapPanel.jsx'
 import { ListIcon } from './components/Icons.jsx'
@@ -14,6 +14,11 @@ import useFeedFilters from './hooks/useFeedFilters.js'
 */
 export default function MapPage() {
   const { filters, apiFilters, categories, updateFilters, clearFilters, filtered, search } = useFeedFilters()
+
+  // The map opens at the top of the page, from any link: the header's, the footer's, the home page's,
+  // and the header's again while already here (every navigation has a new key).
+  const { key } = useLocation()
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [key])
 
   useEffect(() => {
     const previous = document.title
