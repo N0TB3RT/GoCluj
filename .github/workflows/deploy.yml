@@ -48,6 +48,11 @@ jobs:
               cd /opt/gocluj
               git fetch origin main
               git reset --hard origin/main
-              docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up -d --build
+              # Optional server-local override (untracked, e.g. mounts a
+              # ZeroSSL Caddyfile while LE is rate-limited). Used if present.
+              EXTRA=""
+              [ -f docker-compose.local.yml ] && EXTRA="-f docker-compose.local.yml"
+              # shellcheck disable=SC2086
+              docker compose -f docker-compose.yml -f docker-compose.prod.yml $EXTRA --env-file .env up -d --build
               docker image prune -f
             '
