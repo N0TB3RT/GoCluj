@@ -30,6 +30,7 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       INGEST_TOKEN: ${INGEST_TOKEN:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-GoCluj/0.1 (university project; geocoding Cluj event venues)}
     depends_on:
       db:
         condition: service_healthy
