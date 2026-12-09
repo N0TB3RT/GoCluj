@@ -28,7 +28,7 @@ def _row_values(item: EventIngest) -> dict:
     return {
         "source_name": item.source_name,
         "external_id": item.external_id,
-        "source_url": item.source_url,
+        "source_url": str(item.source_url),
         "title": item.title,
         "description": item.description,
         "start_at": item.start_at,
@@ -41,8 +41,8 @@ def _row_values(item: EventIngest) -> dict:
         "price_text": item.price_text,
         "is_free": item.is_free,
         "source_category": item.source_category,
-        "image_url": item.image_url,
-        "image_url_large": item.image_url_large,
+        "image_url": str(item.image_url) if item.image_url is not None else None,
+        "image_url_large": str(item.image_url_large) if item.image_url_large is not None else None,
     }
 
 
@@ -65,7 +65,9 @@ def upsert_events(db: Session, items: list[EventIngest]) -> IngestResult:
         event_id, inserted = db.execute(stmt).one()
         created += bool(inserted)
 
-        wanted = {category_ids[name] for name in item.categories if name in category_ids}
+        wanted = {
+            category_ids[name.value] for name in item.categories if name.value in category_ids
+        }
         db.execute(delete(event_categories).where(event_categories.c.event_id == event_id))
         if wanted:
             db.execute(

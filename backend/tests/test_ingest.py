@@ -64,6 +64,24 @@ def test_extra_venue_field_is_422(client, auth):
     assert client.post(URL, json={"events": [event]}, headers=auth).status_code == 422
 
 
+def test_event_rejects_invalid_urls_timestamps_coordinates_and_date_order(client, auth):
+    invalid_events = [
+        make_event("source-url", source_url="ftp://example.com/event"),
+        make_event("image-url", image_url="javascript:alert(1)"),
+        make_event("naive-time", start_at="2030-01-01T10:00:00"),
+        make_event("invalid-latitude", venue={"name": "Hall", "lat": 91}),
+        make_event(
+            "end-before-start",
+            start_at="2030-01-02T10:00:00+00:00",
+            end_at="2030-01-01T10:00:00+00:00",
+        ),
+    ]
+
+    for event in invalid_events:
+        response = client.post(URL, json={"events": [event]}, headers=auth)
+        assert response.status_code == 422
+
+
 def test_more_than_500_events_is_422(client, auth):
     events = [make_event(f"e{i}") for i in range(501)]
     assert client.post(URL, json={"events": events}, headers=auth).status_code == 422
@@ -105,10 +123,10 @@ def test_same_external_id_different_source_is_separate(client, auth):
 
 
 def test_categories_are_linked_by_name_and_replaced(client, auth):
-    event = make_event(categories=["Party", "Sport", "Unknown"])
+    event = make_event(categories=["Party", "Sport", "Concert", "Unknown"])
     client.post(URL, json={"events": [event]}, headers=auth)
     item = client.get("/api/events").json()["items"][0]
-    assert item["categories"] == ["Party", "Sport"]
+    assert item["categories"] == ["Party", "Concert", "Sport"]  # sort_order, not id
 
     client.post(URL, json={"events": [make_event(categories=["Cultură"])]}, headers=auth)
     item = client.get("/api/events").json()["items"][0]
