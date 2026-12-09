@@ -4,9 +4,10 @@ import { BrowserRouter } from 'react-router-dom'
 import './theme.css'
 import './site.css'
 import App from './App.jsx'
-import { installPressOrigin } from './motion.js'
+import { installPressOrigin, installScrollGlow } from './motion.js'
 
 installPressOrigin()
+installScrollGlow()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

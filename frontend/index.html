@@ -19,9 +19,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="preload" as="image" href="/images/cluj-sunset.jpg" />
-    <style>html, body { background: #0e0a0a; color: #f5eee8; }</style>
+    <style>html { background: #0e0a0a; color: #f5eee8; }</style>
     <!-- the hero's words wait for the entrance instead of flashing; after 700ms they stand whatever happens -->
-    <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>  </head>
+    <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

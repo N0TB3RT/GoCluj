@@ -49,7 +49,23 @@
   white-space: nowrap;
   border: 0;
 }
-body { background: var(--bg); color: var(--ink); }
+/* the ground is the root's, so the page glow (fixed, z-index -1) shows between it and the page */
+html { background: var(--bg); }
+body { color: var(--ink); }
+.page-glow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.page-glow > span { position: absolute; aspect-ratio: 1; border-radius: 50%; will-change: transform; }
+.page-glow__a {
+  top: -18vh;
+  right: -16vw;
+  width: max(70vw, 460px);
+  background: radial-gradient(closest-side, rgb(var(--glow) / 34%), rgb(var(--glow) / 12%) 55%, transparent);
+}
+.page-glow__b {
+  bottom: -22vh;
+  left: -20vw;
+  width: max(60vw, 400px);
+  background: radial-gradient(closest-side, rgb(var(--glow) / 24%), rgb(var(--glow) / 8%) 55%, transparent);
+}
 /* React's mount point draws no box: the page is header.nav, main and footer.closing */
 #root { display: contents; }
 /* every section's .wrap sits over the section's own layers (the hero photo, the moment's stage sits over it) */
@@ -480,17 +496,13 @@ html.m-enter .hero[data-enter] .hero__dot { animation: dot-pop 320ms var(--ease-
 
 /* tablet and phone: the photo on top, the words under it on the page's own ground */
 @media (max-width: 1023px) {
-  /* the words sit on the page's ground, under the mirror image of the list's red glow, so the two
-     glows meet at the seam and read as one */
+  /* the words sit on the page's ground, so the page glow runs on under them without a seam */
   .hero {
     flex-direction: column;
     height: auto;
     padding-top: var(--nav);
     padding-bottom: 0;
-    background:
-      radial-gradient(55% 520px at 88% 100%, rgb(var(--glow) / 20%), transparent 70%),
-      radial-gradient(40% 380px at 0% 100%, rgb(var(--glow) / 9%), transparent 70%),
-      var(--bg);
+    background: none;
   }
   .hero__bg { position: relative; inset: auto; height: clamp(180px, 30svh, 320px); }
   .hero__wrap { display: block; padding-top: 28px; }
@@ -505,7 +517,8 @@ html.m-enter .hero[data-enter] .hero__dot { animation: dot-pop 320ms var(--ease-
 }
 
 /* ---------- Sections ---------- */
-.section { position: relative; padding-top: var(--padt); padding-bottom: var(--padb); background: var(--bg); color: var(--ink); }
+/* no ground of their own: sections sit on the root's, over the page glow */
+.section { position: relative; padding-top: var(--padt); padding-bottom: var(--padb); color: var(--ink); }
 .section__title {
   margin: 0;
   font-family: var(--font-display);
@@ -757,10 +770,13 @@ html.m-enter .hero[data-enter] .hero__dot { animation: dot-pop 320ms var(--ease-
   padding-top: var(--padt);
   padding-bottom: 40px;
   border-top: 1px solid rgb(var(--glow) / 35%);
-  background:
-    radial-gradient(90% 70% at 15% 110%, rgb(var(--glow) / 38%), transparent 62%),
-    radial-gradient(60% 50% at 95% 0%, rgb(var(--glow) / 14%), transparent 70%),
-    var(--bg);
+  /* the glows ([data-glow="end"]): further from the page end they sit lower and apart, and rise into
+     place as the reader arrives */
+  --glow-a: radial-gradient(90% 70% at 15% 110%, rgb(var(--glow) / 38%), transparent 62%);
+  --glow-b: radial-gradient(60% 50% at 95% 0%, rgb(var(--glow) / 14%), transparent 70%);
+  --ax: 10vw; --ay: 240px;
+  --bx: -12vw; --by: -120px;
+  background: var(--bg);
   color: var(--ink);
 }
 .closing__wrap { display: flex; flex-direction: column; gap: 80px; }
@@ -826,15 +842,27 @@ html.m-enter .hero[data-enter] .hero__dot { animation: dot-pop 320ms var(--ease-
    description, map). From 1024px two rows: the poster beside the summary, then the description under
    the poster and the map beside it, so both columns end level and nothing floats in empty space. */
 .detail-shell { padding-top: calc(var(--nav) + 24px); padding-bottom: 112px; }
-/* a red glow at the head of each page, behind the list, the map and the event */
-.section--events,
-.detail-shell,
-.map-shell {
-  background:
-    radial-gradient(55% 520px at 88% 0%, rgb(var(--glow) / 20%), transparent 70%),
-    radial-gradient(40% 380px at 0% 0%, rgb(var(--glow) / 9%), transparent 70%);
+/* Scroll-linked glows on a band with an opaque ground of its own (the footer), which hides the page
+   glow: it paints two glows (--glow-a, --glow-b) on their own layers, which drift by --ax/--ay and
+   --bx/--by times --gp (set by installScrollGlow in motion.js; 0, so they stand still, without JS or
+   under reduced motion). Only transforms change while scrolling; the clip keeps them inside the band. */
+[data-glow] { position: relative; isolation: isolate; overflow: clip; }
+[data-glow]::before,
+[data-glow]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background-repeat: no-repeat;
+  pointer-events: none;
+  will-change: transform;
 }
+[data-glow]::before { background-image: var(--glow-a); transform: translate3d(calc(var(--gp, 0) * var(--ax, 0px)), calc(var(--gp, 0) * var(--ay, 0px)), 0); }
+[data-glow]::after { background-image: var(--glow-b); transform: translate3d(calc(var(--gp, 0) * var(--bx, 0px)), calc(var(--gp, 0) * var(--by, 0px)), 0); }
+@media (prefers-reduced-motion: reduce) {
+  [data-glow]::before, [data-glow]::after { transform: none; will-change: auto; }
+}
+
 .event-detail { display: grid; max-width: 720px; margin: 0 auto; }
 .back-link { justify-self: start; margin-bottom: 16px; transition: transform var(--m-out) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
