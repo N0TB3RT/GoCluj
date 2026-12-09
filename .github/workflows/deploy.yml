@@ -13,6 +13,22 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate configuration
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=""
+          for name in VPS_HOST VPS_USER VPS_SSH_KEY; do
+            eval "test -n \"\${$name}\"" || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing or empty secrets:$missing — check Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          echo "VPS_HOST=$VPS_HOST VPS_USER=$VPS_USER (key: $(wc -l <<< "$VPS_SSH_KEY") lines)"
+
       - name: Write SSH key
         run: |
           mkdir -p ~/.ssh
