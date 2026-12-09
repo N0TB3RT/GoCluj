@@ -546,5 +546,5 @@ Short notes from investigations and any change to the default stack. Use the for
 - _2026-11-10 · Event images · hotlinked from the source CDN (URL stored, file never copied); every card and detail page links back to the source · consistent with the INV-01 LiveTickets decision; revisit if the project goes public._
 - _2026-11-10 · Venue · kept as flat columns on `events` for now · keep it simple; a venue entity is deferred to DATA-04._
 - _INV-01 · Event sources · pending for the remaining sources. First sources: iaBilet (server-rendered, JSON-LD) and LiveTickets (SPA, public JSON API; terms decision above)._
-- _INV-02 · Hosting · pending_
+- _INV-02 · Hosting · decided 2026-12-02: Azure for Students $100 credit → Ubuntu 24.04 VM (B2s preferred) running docker compose; staging on a Student Pack Namecheap .me domain (`staging.<domain>`), DuckDNS as $0 fallback; Caddy (in the frontend image) for automatic HTTPS; Oracle Always Free A1.Flex as the $0-forever fallback. PaaS rejected — Render's free Postgres expires after 30 days and free web tiers spin down. Details + manual account steps in `docs/devops/hosting.md` and `docs/devops/vps-setup.md`. Account creation pending._
 - _INV-03 · AI approach & provider · pending_
