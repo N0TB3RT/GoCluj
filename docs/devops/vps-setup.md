@@ -145,6 +145,17 @@ Then check:
 
 Migrations run automatically on backend start (`alembic upgrade head`).
 
+### Server-local overrides
+
+If `/opt/gocluj/docker-compose.local.yml` exists on the server, the deploy
+adds `-f docker-compose.local.yml` automatically. Use it for untracked,
+server-only tweaks — e.g. mounting an alternate `Caddyfile` with different
+ACME settings — without committing secrets or environment specifics. Caddy
+certificates persist in the `caddy_data`/`caddy_config` volumes, so redeploys
+no longer re-issue certificates (this previously hit Let's Encrypt's
+5-certs/week rate limit; the fallback is a ZeroSSL Caddyfile with EAB kept
+on the server only).
+
 ## 10. Branch protection (one-time, repo admin)
 
 Repo → **Settings → Branches → Add branch ruleset** (or classic branch
