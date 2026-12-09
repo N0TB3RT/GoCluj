@@ -1,0 +1,24 @@
+# ACME CA used to issue certificates. Defaults to Let's Encrypt; set ACME_CA
+# in .env to switch CA (e.g. Google Trust Services) if LE rate-limits us.
+{
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+	# Some ACME CAs (e.g. Google Trust Services) require a contact email.
+	email {$ACME_EMAIL:admin@gocluj.app}
+}
+
+# Caddy site address comes from the DOMAIN environment variable
+# (set in docker-compose / .env, e.g. staging.gocluj.me or localhost).
+{$DOMAIN}
+
+# API requests keep their /api/... path; the backend routes include the prefix.
+handle /api/* {
+	reverse_proxy backend:8000
+}
+
+# Everything else is the static SPA; unknown paths fall back to index.html
+# so client-side routes like /evenimente/:id work on direct loads.
+handle {
+	root * /srv
+	try_files {path} /index.html
+	file_server
+}

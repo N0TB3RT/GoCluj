@@ -110,10 +110,10 @@ class EventFilters(BaseModel):
     bbox: Annotated[
         str | None,
         Field(
-            max_length=200,
+            max_length=100,
             description=(
-                "Geographic bounding box in the format min_lng,min_lat,max_lng,max_lat. "
-                "Only events within these bounds are returned."
+                "Geographic bounding box 'min_lng,min_lat,max_lng,max_lat'; "
+                "only events within these bounds are returned."
             ),
         ),
     ] = None
