@@ -1,16 +1,36 @@
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowIcon } from './Icons.jsx'
+
+// The close and the footer, on the warm dark ground that ends the page. Its one action takes the
+// reader back to the list (and its filters) at an ordinary button size.
 function SiteFooter() {
+  const isHome = useLocation().pathname === '/'
+  const To = isHome ? 'a' : Link
+  const target = (hash) => (isHome ? { href: hash } : { to: `/${hash}` })
+  const year = new Date().getFullYear()
   return (
-    <footer id="despre" className="site-footer" aria-labelledby="about-heading">
-      <div className="about-content mx-auto w-full max-w-[1240px] px-5 sm:px-8">
-        <div>
-          <p className="eyebrow mb-3">Despre GoCluj</p>
-          <h2 id="about-heading" className="font-display text-3xl sm:text-4xl">Mai aproape de oraș.<br />Mai aproape de oameni.</h2>
+    <footer className="closing ground-dark" aria-labelledby="closing-title">
+      <div className="wrap closing__wrap">
+        <div className="closing__close">
+          <h2 id="closing-title" className="closing__title">Programul Clujului, <span className="nowrap">într-o</span> singură listă</h2>
+          <p className="closing__line">Azi, mâine sau în weekend: vezi data, locul și prețul, apoi iei biletul de pe <span className="nowrap">site-ul sursei</span>.</p>
+          <To className="btn btn--primary btn--lg" {...target('#evenimente')}>
+            <span>Înapoi la evenimente</span>
+            <ArrowIcon direction="up" />
+          </To>
         </div>
-        <p className="text-[var(--muted)] leading-7">GoCluj aduce într-un singur loc idei pentru timpul tău liber. Descoperă evenimentele publicate, vezi când și unde au loc și consultă sursa originală pentru programul actualizat și condițiile de acces.</p>
-      </div>
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-5 py-7 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p className="text-[var(--muted)]">GoCluj · Descoperă orașul, eveniment cu eveniment.</p>
-        <a className="footer-link" href="#top">Înapoi sus ↑</a>
+        <div className="closing__directory">
+          <div className="closing__brand">
+            <img src="/images/gocluj-white.svg" alt="GoCluj" width="150" height="40" />
+            <p>Evenimente din Cluj-Napoca, adunate de pe iaBilet și LiveTickets.</p>
+          </div>
+          <nav aria-label="Linkuri în subsol" className="closing__links">
+            <h3 className="closing__head">Pagina</h3>
+            <To className="closing__link" {...target('#evenimente')}>Evenimente</To>
+            <Link className="closing__link" to="/harta">Hartă</Link>            <To className="closing__link" {...target('#top')}>Începutul paginii</To>
+          </nav>
+          <p className="closing__legal">© {year} GoCluj. Numele, pozele și prețurile evenimentelor aparțin organizatorilor și site-urilor sursă.</p>
+        </div>
       </div>
     </footer>
   )

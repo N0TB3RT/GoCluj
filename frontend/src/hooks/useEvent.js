@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { fetchEvent } from '../api/events.js'
 
-const initialState = { status: 'loading', event: null, error: null }
+const loadingState = { status: 'loading', event: null, error: null }
 
 // Loads one event. Mount it with `key={id}` so a different id starts from a fresh state.
-export default function useEvent(id) {
-  const [state, setState] = useState(initialState)
+// `initialEvent` (the card's own data, passed in router state) is shown at once while the request
+// refreshes it, so the page answers the click immediately; a failed refresh keeps it on screen.
+export default function useEvent(id, initialEvent = null) {
+  const seed = initialEvent && String(initialEvent.id) === String(id) ? initialEvent : null
+  const [state, setState] = useState(seed ? { status: 'success', event: seed, error: null } : loadingState)
   const [request, setRequest] = useState(0)
 
   useEffect(() => {
@@ -16,14 +19,18 @@ export default function useEvent(id) {
       },
       (error) => {
         if (controller.signal.aborted) return
-        setState({ status: error.code === 'not-found' ? 'not-found' : 'error', event: null, error: error.message })
+        setState((current) => {
+          if (error.code === 'not-found') return { status: 'not-found', event: null, error: error.message }
+          // keep what is already on screen; only an empty page turns into the error state
+          return current.status === 'success' ? current : { status: 'error', event: null, error: error.message }
+        })
       },
     )
     return () => controller.abort()
   }, [id, request])
 
   function reload() {
-    setState(initialState)
+    setState(loadingState)
     setRequest((value) => value + 1)
   }
 

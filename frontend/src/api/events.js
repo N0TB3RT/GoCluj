@@ -7,7 +7,6 @@ export class EventsApiError extends Error {
 }
 
 export const DEFAULT_PAGE_SIZE = 20
-const FILTER_KEYS = ['q', 'category', 'when', 'date_from', 'date_to', 'free']
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -24,6 +23,11 @@ function safeHttpUrl(value) {
   } catch {
     return null
   }
+}
+
+// A coordinate only when it is a finite number inside its range; anything else is treated as no location.
+function coordinate(value, limit) {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= limit ? value : null
 }
 
 export const safeSourceUrl = safeHttpUrl
@@ -46,7 +50,12 @@ export function normalizeEvent(raw) {
     endAt: text(raw.end_at) || null,
     venueName: text(venue.name) || 'Locație neprecizată',
     venueAddress: text(venue.address) || null,
+    // lat and lng come as a pair: one without the other is no location
+    ...(coordinate(venue.lat, 90) !== null && coordinate(venue.lng, 180) !== null
+      ? { lat: venue.lat, lng: venue.lng }
+      : { lat: null, lng: null }),
     // Free admission is never assumed: only an explicit is_free === true counts.
+    isFree: raw.is_free === true,
     price: raw.is_free === true ? 'Gratuit' : text(raw.price_text) || 'Preț neprecizat',
     sourceName: text(raw.source_name) || null,
     sourceUrl: safeSourceUrl(raw.source_url),
@@ -116,6 +125,11 @@ async function request(path, {
   }
 }
 
+// The list's filter parameters, as agreed for GET /api/events (BE-03, BE-04). Only these are sent: the
+// API answers any other parameter with HTTP 422.
+// bbox (min_lng,min_lat,max_lng,max_lat) is sent only by the map.
+export const FILTER_KEYS = ['q', 'category', 'when', 'date_from', 'date_to', 'free', 'bbox']
+
 export async function fetchEvents({ limit = DEFAULT_PAGE_SIZE, offset = 0, filters, ...options } = {}) {
   const source = new URLSearchParams(filters)
   const query = new URLSearchParams()
@@ -126,6 +140,36 @@ export async function fetchEvents({ limit = DEFAULT_PAGE_SIZE, offset = 0, filte
   query.set('offset', String(offset))
   const page = normalizeEventPage(await request(`/api/events?${query}`, options))
   return { ...page, limit: page.limit ?? limit, offset: page.offset ?? offset }
+}
+
+export const MAX_PAGE_SIZE = 100
+
+// Every event that matches (the map shows all of them, not a page): pages of 100 until the total is
+// reached, stopping at maxPages so a very wide query cannot fetch without end.
+export async function fetchAllEvents({ filters, maxPages = 10, ...options } = {}) {
+  const events = []
+  let total = 0
+  for (let page = 0; page < maxPages; page += 1) {
+    const result = await fetchEvents({ limit: MAX_PAGE_SIZE, offset: page * MAX_PAGE_SIZE, filters, ...options })
+    events.push(...result.events)
+    total = result.total
+    if (result.events.length < MAX_PAGE_SIZE || events.length >= total) break
+  }
+  return { events, total, complete: events.length >= total }
+}
+
+// The categories for the filter chips. `filtersReady` says whether the API filters the list: the
+// filter contract (category slugs, when=, date_from/date_to, free, q) ships with the category slugs, so a
+// list without slugs comes from an API that would ignore the filters, and the filter bar stays hidden.
+export async function fetchCategories(options = {}) {
+  const payload = await request('/api/categories', options)
+  if (!Array.isArray(payload)) throw invalidResponse('Lista de categorii primită nu are formatul așteptat.')
+  const categories = payload
+    .filter(isObject)
+    .map((category) => ({ slug: text(category.slug), name: text(category.name) }))
+    .filter((category) => category.name)
+  const filtersReady = categories.length > 0 && categories.every((category) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category.slug))
+  return { categories: filtersReady ? categories : [], filtersReady }
 }
 
 export async function fetchEvent(id, options = {}) {

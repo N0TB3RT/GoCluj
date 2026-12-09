@@ -56,6 +56,15 @@ test('feed search input initializes from q in the URL', () => {
   assert.match(html, /<input[^>]*id="event-search"[^>]*value="teatru"/)
 })
 
+test('home page shows the map under the list, in place of the sources section', () => {
+  const html = renderFeed(['/?q=teatru'])
+  assert.match(html, /<section id="harta"[^>]*aria-labelledby="map-heading"/)
+  assert.match(html, /<h2 id="map-heading"[^>]*>Evenimentele pe hartă<\/h2>/)
+  assert.match(html, /href="\/harta\?q=teatru"[^>]*>.*Deschide harta mare/)
+  assert.ok(html.indexOf('id="evenimente"') < html.indexOf('id="harta"'))
+  assert.doesNotMatch(html, /id="surse"|De unde vin evenimentele/)
+})
+
 test('card renders the required fields, source label, date range and detail link', () => {
   const html = render({ status: 'success', events: events() })
   for (const expected of [
@@ -117,6 +126,54 @@ test('detail page shows all fields, the ticket button and a back link', () => {
   ]) {
     assert.ok(html.includes(expected), expected)
   }
+})
+
+test('the main action reads "Bilete / Vezi sursa" and says where it opens', () => {
+  const html = renderDetail({ status: 'success', event: events()[0] })
+  assert.match(html, /<a class="btn btn--primary btn--lg btn--ticket" href="https:\/\/www\.livetickets\.ro\/bilete\/x" target="_blank" rel="noopener noreferrer" aria-label="Bilete \/ Vezi sursa: se deschide LiveTickets \(filă nouă\)"><span>Bilete \/ Vezi sursa<\/span>/)
+  assert.match(html, /Se deschide pe LiveTickets, într-o filă nouă\./)
+  const unnamed = renderDetail({ status: 'success', event: events({ source_name: null })[0] })
+  assert.match(unnamed, /Se deschide pe site-ul sursei/)
+  const noSource = renderDetail({ status: 'success', event: events({ source_url: null })[0] })
+  assert.doesNotMatch(noSource, /btn--ticket/)
+  assert.match(noSource, /Sursa originală nu este disponibilă/)
+})
+
+test('the detail page reads in order: facts, price and ticket, then description and map', () => {
+  const html = renderDetail({ status: 'success', event: events({ venue: { ...rawEvent.venue, lat: 46.77, lng: 23.59 } })[0] })
+  const at = (text) => html.indexOf(text)
+  for (const text of ['Când', 'Unde', 'Preț', 'Bilete / Vezi sursa', 'Despre eveniment', 'Pe hartă']) assert.ok(at(text) > -1, text)
+  assert.ok(at('Când') < at('Preț') && at('Preț') < at('Bilete / Vezi sursa'))
+  assert.ok(at('Bilete / Vezi sursa') < at('Despre eveniment') && at('Despre eveniment') < at('Pe hartă'))
+  // the source is named once above the title and on the button's note, not again as a fact
+  assert.doesNotMatch(html, /<dt>Sursă<\/dt>/)
+})
+
+test('the detail page shows a mini-map only when the venue has coordinates', () => {
+  const located = renderDetail({ status: 'success', event: events({ venue: { ...rawEvent.venue, lat: 46.77, lng: 23.59 } })[0] })
+  assert.match(located, /data-minimap="true"/)
+  assert.match(located, /Pe hartă<\/h2>/)
+  assert.match(located, /href="https:\/\/www\.openstreetmap\.org\/\?mlat=46\.77&amp;mlon=23\.59#map=17\/46\.77\/23\.59"/)
+  for (const venue of [rawEvent.venue, { ...rawEvent.venue, lat: 46.77 }, { ...rawEvent.venue, lat: '46.77', lng: '23.59' }]) {
+    assert.doesNotMatch(renderDetail({ status: 'success', event: events({ venue })[0] }), /data-minimap/)
+  }
+})
+
+test('a card shows what it opens and a separate ticket button to the source', () => {
+  const html = render({ status: 'success', events: events() })
+  assert.match(html, /class="event-card__more" aria-hidden="true">Detalii/)
+  assert.match(html, /<a class="btn btn--secondary btn--sm event-ticket" href="https:\/\/www\.livetickets\.ro\/bilete\/x" target="_blank" rel="noopener noreferrer" aria-label="Bilete: Balul, pe LiveTickets \(filă nouă\)"><span>Bilete<\/span>/)
+  // without an id there is no GoCluj page, so no "Detalii" either
+  assert.doesNotMatch(render({ status: 'success', events: events({ id: null }) }), /Detalii/)
+})
+
+test('an empty filtered list offers to clear the filters; pending results dim the list', () => {
+  const empty = render({ status: 'success', events: [], filtered: true })
+  assert.match(empty, /Nu am găsit evenimente pentru filtrele alese/)
+  assert.match(empty, /Șterge filtrele/)
+  assert.doesNotMatch(empty, /Nu sunt evenimente disponibile/)
+  const pending = render({ status: 'success', events: events(), pending: true })
+  assert.match(pending, /class="event-grid is-pending" aria-busy="true"/)
 })
 
 test('detail page prefers image_url_large and falls back to image_url', () => {
