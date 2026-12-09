@@ -57,14 +57,14 @@ test('default request asks for the first page and an empty list stays empty', as
 })
 
 test('event requests include search and preserve active URL filters across pages', async () => {
-  const filters = new URLSearchParams('q=teatru&category=Party&category=Festival&free=true')
+  const filters = new URLSearchParams('q=teatru&category=party&category=festival&free=true')
   const result = await fetchEvents({
     filters,
     offset: 20,
     fetchImpl: async (url) => {
       const parsed = new URL(url, 'https://example.test')
       assert.equal(parsed.searchParams.get('q'), 'teatru')
-      assert.deepEqual(parsed.searchParams.getAll('category'), ['Party', 'Festival'])
+      assert.deepEqual(parsed.searchParams.getAll('category'), ['party', 'festival'])
       assert.equal(parsed.searchParams.get('free'), 'true')
       assert.equal(parsed.searchParams.get('offset'), '20')
       return response(page([], { total: 20, offset: 20 }))
@@ -73,18 +73,32 @@ test('event requests include search and preserve active URL filters across pages
   assert.equal(result.offset, 20)
 })
 
+test('event requests forward only known filter keys', async () => {
+  let requested
+  await fetchEvents({
+    filters: new URLSearchParams('category=party&category=festival&fbclid=x&today=true&q=jazz'),
+    fetchImpl: async (url) => {
+      requested = new URL(url, 'https://example.test')
+      return response(page([]))
+    },
+  })
+  assert.deepEqual([...requested.searchParams.keys()].sort(), ['category', 'category', 'limit', 'offset', 'q'])
+  assert.deepEqual(requested.searchParams.getAll('category'), ['party', 'festival'])
+  assert.equal(requested.searchParams.get('q'), 'jazz')
+})
+
 test('updating the search query preserves other active URL filters', () => {
   const updated = withEventSearch(
-    new URLSearchParams('category=Party&free=true&q=old'),
+    new URLSearchParams('category=party&free=true&q=old'),
     'teatru',
   )
   assert.equal(updated.get('q'), 'teatru')
-  assert.equal(updated.get('category'), 'Party')
+  assert.equal(updated.get('category'), 'party')
   assert.equal(updated.get('free'), 'true')
 
   const cleared = withEventSearch(updated, '')
   assert.equal(cleared.has('q'), false)
-  assert.equal(cleared.get('category'), 'Party')
+  assert.equal(cleared.get('category'), 'party')
   assert.equal(cleared.get('free'), 'true')
 })
 

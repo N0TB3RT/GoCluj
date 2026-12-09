@@ -1,0 +1,19 @@
+# Production override: publish the Caddy frontend (static files + /api proxy +
+# automatic HTTPS). The database and pgAdmin stay internal to the compose
+# network. Layer on top of the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up -d --build
+
+services:
+  frontend:
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Persist Caddy's certs/accounts so redeploys don't re-issue
+      # certificates and hit ACME rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -41,3 +41,9 @@ def test_make_event_valid_event_is_counted(make_spider):
 
 def test_skip_without_crawler_does_not_raise():
     DummySpider().skip("cancelled", "https://example.com/e/1")
+
+
+def test_make_event_sets_categories(make_spider):
+    spider = make_spider(DummySpider)
+    result = spider.make_event(**event_fields(datetime.now() + timedelta(days=3)))
+    assert result["categories"] == ["Concert"]

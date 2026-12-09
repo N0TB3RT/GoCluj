@@ -195,7 +195,7 @@ Everything runs as docker compose services on one host, with no queues. Social u
 - Source/image URLs use HTTP(S), timestamps include an offset, coordinates use valid latitude/longitude ranges, and `end_at` cannot precede `start_at`. Existing nullability is preserved.
 - **User:** email, unique `username`, display name, interests (categories), and a `going_visibility` setting (`friends` | `private`).
 - Write these as Pydantic schemas, visible in OpenAPI `/docs`.
-- Categories: Party, Festival, Târg / Expoziție, Tech & Meetups, Eveniment Local, Cultură, Sport, Altele.
+- Categories: Party, Festival, Târg / Expoziție, Tech & Meetups, Eveniment Local, Concert, Cultură, Sport, Altele (each with a `slug` and `sort_order`; Altele last).
 - **DoD:** the schemas are merged and all teams have reviewed them.
 
 ### 4.3 DevOps
@@ -291,10 +291,10 @@ Everything runs as docker compose services on one host, with no queues. Social u
 - **DoD:** requests without the token get a 401, and the scrapers use the token.
 
 **BE-03 Events API** · S0–S2 · Must (a basic list ships in PRJ-00)
-- `GET /api/events` with pagination and filters for category, date range, today, weekend and free.
-- Query contract: repeat `category` for OR matching; use `today=true`, `weekend=true`, inclusive `date_from`/`date_to`, or `free=true|false`. Only one date mode is allowed; date calculations use `Europe/Bucharest`, and events match when they overlap the selected interval. This weekend means the current Saturday–Sunday when today falls on either day, otherwise the next Saturday–Sunday.
+- `GET /api/events` with pagination and filters for category (slug), date range, `when=today|weekend` and free.
+- Query contract: repeat `category` for OR matching; use `when=today|weekend` or inclusive `date_from`/`date_to`, plus `free=true|false`. `category` takes slugs and an unknown slug returns 422; `when` cannot be combined with `date_from`/`date_to` (422); any unknown query parameter (e.g. the retired `today=true`) returns 422; date calculations use `Europe/Bucharest`, and events match when they overlap the selected interval. This weekend means the current Saturday–Sunday when today falls on either day, otherwise the next Saturday–Sunday.
 - `GET /api/events/{id}` and `GET /api/categories`.
-- `/api/categories` exposes all eight official database categories regardless of event usage, excluding noncanonical rows.
+- `/api/categories` exposes all nine official database categories (`id`, `slug`, `name`, ordered by `sort_order`) regardless of event usage, excluding noncanonical rows.
 - Filters and filtered totals are evaluated in PostgreSQL; a PostgreSQL-backed benchmark test asserts a sub-300 ms median response for a 5,000-event fixture.
 - Local Docker/PostgreSQL 15 verification measured 7.2 ms median endpoint latency (three warmed requests) and 2.6 ms for the filtered count query in `EXPLAIN ANALYZE`; no extra index was needed for this fixture. This is not a production SLA.
 - Upcoming events only by default.
@@ -556,12 +556,13 @@ Short notes from investigations and any change to the default stack. Use the for
 - _2026-11-10 · Upsert key · events are upserted on `(source_name, external_id)` · stable per-source identity, re-runs never duplicate (scraper-design B1)._
 - _2026-11-10 · Events API · `GET /api/events` returns `{items, total, limit, offset}` with upcoming events only (`coalesce(end_at, start_at) >= now()`) · the frontend needs "load more", and past events are not useful in the feed._
 - _2026-12-06 · Event contract and filters · preserve existing public response fields; validate HTTP(S) URLs, aware timestamps, coordinate ranges, and event time ordering; unknown ingest categories stay ignored; category filters are repeated OR values, date filters use Bucharest-local overlapping intervals, and the paginated response shape remains stable · agreed for implementation; PRJ-01 cross-team review remains pending._
+- _2026-12-07 · Filter contract revised after integration testing · category filter uses slugs (unknown → 422), `when=today|weekend` replaces the today/weekend booleans, `free=true|false` kept, categories gain `slug` + `sort_order`, new Concert category (migration 0004); ingest and responses keep display names · agreed by Data and Backend._
 - _2026-11-10 · Event images · hotlinked from the source CDN (URL stored, file never copied); every card and detail page links back to the source · consistent with the INV-01 LiveTickets decision; revisit if the project goes public._
 - _2026-11-10 · Venue · kept as flat columns on `events` for now · keep it simple; a venue entity is deferred to DATA-04._
 - _2026-12-06 · Geographic filtering (BE-04) · `GET /api/events` accepts optional `bbox=min_lng,min_lat,max_lng,max_lat` with inclusive WGS84 bounds; invalid values return HTTP 422; events without complete coordinates are excluded only when bbox is active; existing filters, pagination and venue response fields remain unchanged · enables map-based filtering without breaking the existing feed; pending cross-team approval._
 - _2026-12-07 · Geocoding (DATA-04) · runs in the backend as a separate CLI enrichment job (`python -m app.geocode`) using Nominatim bounded to the Cluj bbox at ≤1 req/s; persistent `venue_geocodes` cache keyed by normalized venue name + city with negative caching; manual coordinates for top venues override Nominatim; source-provided coordinates are preserved; ingest fills missing coordinates from the cache; a dedicated Venue entity stays deferred (flat columns kept) · one lookup per venue, ingestion independent of external calls, keep it simple; triggered by the scraper after ingest via `POST /api/ingest/geocode`._
 - _INV-01 · Event sources · pending for the remaining sources. First sources: iaBilet (server-rendered, JSON-LD) and LiveTickets (SPA, public JSON API; terms decision above)._
-- _INV-02 · Hosting · pending_
+- _INV-02 · Hosting · decided 2026-12-02: Azure for Students $100 credit → Ubuntu 24.04 VM (B2s preferred) running docker compose; staging on a Student Pack Namecheap .me domain (`staging.<domain>`), DuckDNS as $0 fallback; Caddy (in the frontend image) for automatic HTTPS; Oracle Always Free A1.Flex as the $0-forever fallback. PaaS rejected — Render's free Postgres expires after 30 days and free web tiers spin down. Details + manual account steps in `docs/devops/hosting.md` and `docs/devops/vps-setup.md`. Account creation pending._
 - _INV-03 · AI approach & provider · pending_
 
 

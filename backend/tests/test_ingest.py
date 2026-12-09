@@ -123,10 +123,10 @@ def test_same_external_id_different_source_is_separate(client, auth):
 
 
 def test_categories_are_linked_by_name_and_replaced(client, auth):
-    event = make_event(categories=["Party", "Sport", "Unknown"])
+    event = make_event(categories=["Party", "Sport", "Concert", "Unknown"])
     client.post(URL, json={"events": [event]}, headers=auth)
     item = client.get("/api/events").json()["items"][0]
-    assert item["categories"] == ["Party", "Sport"]
+    assert item["categories"] == ["Party", "Concert", "Sport"]  # sort_order, not id
 
     client.post(URL, json={"events": [make_event(categories=["Cultură"])]}, headers=auth)
     item = client.get("/api/events").json()["items"][0]

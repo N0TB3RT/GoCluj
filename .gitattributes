@@ -1,0 +1,6 @@
+# Shell scripts and CI files must keep LF endings — CRLF breaks bash on runners.
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sh text eol=lf
+Dockerfile* text eol=lf
+Caddyfile text eol=lf
