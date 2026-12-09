@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   fetchEvent, fetchEvents, normalizeEvent, normalizeEventPage, safeImageUrl, safeSourceUrl,
 } from '../src/api/events.js'
+import { withEventSearch } from '../src/utils/eventSearch.js'
 import { formatEventDate, formatEventDateRange } from '../src/utils/eventDate.js'
 
 const backendEvent = {
@@ -53,6 +54,52 @@ test('default request asks for the first page and an empty list stays empty', as
     return response({ items: [], total: 0, limit: 20, offset: 0 })
   } })
   assert.deepEqual(result, { events: [], total: 0, limit: 20, offset: 0 })
+})
+
+test('event requests include search and preserve active URL filters across pages', async () => {
+  const filters = new URLSearchParams('q=teatru&category=party&category=festival&free=true')
+  const result = await fetchEvents({
+    filters,
+    offset: 20,
+    fetchImpl: async (url) => {
+      const parsed = new URL(url, 'https://example.test')
+      assert.equal(parsed.searchParams.get('q'), 'teatru')
+      assert.deepEqual(parsed.searchParams.getAll('category'), ['party', 'festival'])
+      assert.equal(parsed.searchParams.get('free'), 'true')
+      assert.equal(parsed.searchParams.get('offset'), '20')
+      return response(page([], { total: 20, offset: 20 }))
+    },
+  })
+  assert.equal(result.offset, 20)
+})
+
+test('event requests forward only known filter keys', async () => {
+  let requested
+  await fetchEvents({
+    filters: new URLSearchParams('category=party&category=festival&fbclid=x&today=true&q=jazz'),
+    fetchImpl: async (url) => {
+      requested = new URL(url, 'https://example.test')
+      return response(page([]))
+    },
+  })
+  assert.deepEqual([...requested.searchParams.keys()].sort(), ['category', 'category', 'limit', 'offset', 'q'])
+  assert.deepEqual(requested.searchParams.getAll('category'), ['party', 'festival'])
+  assert.equal(requested.searchParams.get('q'), 'jazz')
+})
+
+test('updating the search query preserves other active URL filters', () => {
+  const updated = withEventSearch(
+    new URLSearchParams('category=party&free=true&q=old'),
+    'teatru',
+  )
+  assert.equal(updated.get('q'), 'teatru')
+  assert.equal(updated.get('category'), 'party')
+  assert.equal(updated.get('free'), 'true')
+
+  const cleared = withEventSearch(updated, '')
+  assert.equal(cleared.has('q'), false)
+  assert.equal(cleared.get('category'), 'party')
+  assert.equal(cleared.get('free'), 'true')
 })
 
 test('null optional fields get honest fallbacks, not invented data', () => {

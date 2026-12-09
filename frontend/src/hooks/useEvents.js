@@ -3,14 +3,15 @@ import { fetchEvents } from '../api/events.js'
 
 const initialState = { status: 'loading', events: [], total: 0, error: null, loadingMore: false, loadMoreError: null }
 
-export default function useEvents() {
+export default function useEvents(filters = new URLSearchParams()) {
   const [state, setState] = useState(initialState)
   const [request, setRequest] = useState(0)
   const moreController = useRef(null)
+  const filterQuery = filters.toString()
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchEvents({ signal: controller.signal }).then(
+    fetchEvents({ filters: new URLSearchParams(filterQuery), signal: controller.signal }).then(
       ({ events, total }) => {
         if (!controller.signal.aborted) setState({ ...initialState, status: 'success', events, total })
       },
@@ -22,7 +23,7 @@ export default function useEvents() {
       controller.abort()
       moreController.current?.abort()
     }
-  }, [request])
+  }, [request, filterQuery])
 
   const { status, events, total, loadingMore } = state
   const hasMore = status === 'success' && events.length < total
@@ -32,7 +33,11 @@ export default function useEvents() {
     const controller = new AbortController()
     moreController.current = controller
     setState((current) => ({ ...current, loadingMore: true, loadMoreError: null }))
-    fetchEvents({ offset: events.length, signal: controller.signal }).then(
+    fetchEvents({
+      filters: new URLSearchParams(filterQuery),
+      offset: events.length,
+      signal: controller.signal,
+    }).then(
       (page) => {
         if (controller.signal.aborted) return
         setState((current) => {
@@ -47,7 +52,7 @@ export default function useEvents() {
         if (!controller.signal.aborted) setState((current) => ({ ...current, loadingMore: false, loadMoreError: error.message }))
       },
     )
-  }, [hasMore, loadingMore, events.length])
+  }, [hasMore, loadingMore, events.length, filterQuery])
 
   function reload() {
     moreController.current?.abort()

@@ -7,6 +7,7 @@ export class EventsApiError extends Error {
 }
 
 export const DEFAULT_PAGE_SIZE = 20
+const FILTER_KEYS = ['q', 'category', 'when', 'date_from', 'date_to', 'free']
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -115,8 +116,14 @@ async function request(path, {
   }
 }
 
-export async function fetchEvents({ limit = DEFAULT_PAGE_SIZE, offset = 0, ...options } = {}) {
-  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+export async function fetchEvents({ limit = DEFAULT_PAGE_SIZE, offset = 0, filters, ...options } = {}) {
+  const source = new URLSearchParams(filters)
+  const query = new URLSearchParams()
+  for (const key of FILTER_KEYS) {
+    for (const value of source.getAll(key)) query.append(key, value)
+  }
+  query.set('limit', String(limit))
+  query.set('offset', String(offset))
   const page = normalizeEventPage(await request(`/api/events?${query}`, options))
   return { ...page, limit: page.limit ?? limit, offset: page.offset ?? offset }
 }

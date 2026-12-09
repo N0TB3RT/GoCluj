@@ -1,15 +1,22 @@
 import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import EventsList from './components/EventsList.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import SiteHeader from './components/SiteHeader.jsx'
 import useEvents from './hooks/useEvents.js'
+import { withEventSearch } from './utils/eventSearch.js'
 import './site.css'
 
 function GoClujApp() {
-  const { status, events, total, error, reload, hasMore, loadMore, loadingMore, loadMoreError } = useEvents()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { status, events, total, error, reload, hasMore, loadMore, loadingMore, loadMoreError } = useEvents(searchParams)
   const loading = status === 'loading'
   const { hash } = useLocation()
+  const searchTerm = searchParams.get('q') ?? ''
+
+  function updateSearch(query) {
+    setSearchParams(withEventSearch(searchParams, query), { replace: true })
+  }
 
   // Arriving from another route (e.g. the detail page) does not scroll to the hash by itself.
   useEffect(() => {
@@ -54,6 +61,20 @@ function GoClujApp() {
             <p className="text-sm text-[var(--muted)]" aria-live="polite">
               {status === 'success' ? `${total} ${total === 1 ? 'eveniment' : 'evenimente'} în listă` : ''}
             </p>
+          </div>
+          <div className="mb-6 max-w-xl">
+            <label htmlFor="event-search" className="mb-2 block text-sm font-medium">
+              Caută evenimente
+            </label>
+            <input
+              id="event-search"
+              type="search"
+              maxLength={200}
+              value={searchTerm}
+              onChange={(event) => updateSearch(event.target.value)}
+              placeholder="Ex.: muzică, teatru, expoziție"
+              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--green)] focus:outline-none focus:ring-2 focus:ring-[var(--green)]/30"
+            />
           </div>
           <EventsList status={status} events={events} error={error} onRetry={reload}
             hasMore={hasMore} loadingMore={loadingMore} loadMoreError={loadMoreError} onLoadMore={loadMore} />
