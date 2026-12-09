@@ -30,6 +30,9 @@ scrape/
     spiders/base.py           BaseEventSpider (make_event, next_page, max_pages)
     spiders/iabilet.py        iaBilet spider
     spiders/livetickets.py    LiveTickets spider (public JSON API)
+    spiders/eventino.py       Eventino spider (Next.js page data)
+    spiders/ilikecluj.py      I Like Cluj spider (EventON calendar + JSON-LD)
+    spiders/startickets.py    StarTickets spider (Cluj listing + JSON-LD)
   tests/                      pytest tests; tests/fixtures/<source>/ saved pages
 ```
 

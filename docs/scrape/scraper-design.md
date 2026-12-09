@@ -141,6 +141,9 @@ Counters (Scrapy stat keys):
 |---|---|---|
 | iaBilet (`iabilet`) | Server-rendered Cluj listing (~7 pages, ~155 events), Event JSON-LD on detail pages. Stop when `a.btn-more` is absent; take all tariffs from the detail page; skip cancelled. ~3-4 min per run. | [sources/iabilet.md](sources/iabilet.md) |
 | LiveTickets (`livetickets`) | Angular SPA; data from public JSON API (`api.livetickets.ro/public/events`, one list, no pagination) + per-event detail. Filter Cluj (city-less items skipped as `no_city`), then detail. Implemented; live run 2026-11-10: 31 events, 33 requests, ~1 min. | [sources/livetickets.md](sources/livetickets.md) |
+| Eventino (`eventino`) | Next.js; `__NEXT_DATA__` of the Cluj city page (all upcoming events, no pagination) + detail page for description and cancelled flag. Skip online, draft and non-Cluj events. Live run 2026-12-09: 22 events, 23 requests, ~40 s. | [sources/eventino.md](sources/eventino.md) |
+| StarTickets (`startickets`) | Server-rendered Cluj listing (ItemList JSON-LD, `rel=next` pagination, ~2 pages) + Event JSON-LD detail; full description from the page; cancelled shows are marked only by "ANULAT" in title or URL. Live run 2026-12-09: 28 events, 31 requests, ~40 s. | [sources/startickets.md](sources/startickets.md) |
+| I Like Cluj (`ilikecluj`) | WordPress/EventON; server-rendered calendar page (next 12 months) for ids, WP REST for links and categories, Event JSON-LD on detail pages (dates normalized). Live run 2026-12-09: 18 events, 20 requests, ~25 s. | [sources/ilikecluj.md](sources/ilikecluj.md) |
 
 ## 9. Design principles applied
 

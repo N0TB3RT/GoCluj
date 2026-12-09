@@ -16,16 +16,16 @@ keywords = [
     "house music", "electronic music", "muzica electronica",
     "dance night", "open bar", "afterparty", "after party", "disco",
 ]
-source_categories = ["Party", "Electronica", "open bar"]
+source_categories = ["Party", "Electronica", "open bar", "Nightlife", "Dancing"]
 
 [categories."Festival"]
 keywords = ["festival*", "fest", "festivalul"]
-source_categories = ["Festival", "Festivaluri"]
+source_categories = ["Festival", "Festivaluri", "Festivals"]
 
 [categories."Târg / Expoziție"]
 keywords = [
     "expozitie", "expozitia", "expozitii", "expo", "targ", "targul", "targuri", "targurile", "market",
-    "bazar", "exhibition*", "exhibit", "muzeu*", "museum*", "vernisaj*",
+    "bazar", "iarmaroc*", "exhibition*", "exhibit", "muzeu*", "museum*", "vernisaj*",
     "galerie", "gallery", "fotografie", "pictura",
 ]
 source_categories = ["Expo / Muzee", "art"]
@@ -38,7 +38,9 @@ keywords = [
 ]
 # No generic "workshop"/"atelier" and no iaBilet "Workshop" label: those cover cooking,
 # craft and kids' workshops too, not only tech ones.
-source_categories = ["Conferinte"]
+source_categories = [
+    "Conferinte", "Conferences", "Technology", "Career & Business", "Science & Education",
+]
 
 [categories."Eveniment Local"]
 keywords = [
@@ -46,7 +48,13 @@ keywords = [
     "caritabil*", "caritate", "charity", "fundraising", "voluntar*", "volunteer*",
     "picnic", "zilele orasului", "city days", "aer liber", "outdoor",
 ]
-source_categories = ["Spectacole pentru copii", "Caritabil", "Workshop"]
+source_categories = [
+    "Spectacole pentru copii", "Caritabil", "Workshop",
+    "Activitati copii", "Parents & Family", "Kids & Family", "Community & Environment",
+    "ChildrensEvent",
+]
+# I Like Cluj "Timp Liber" (leisure) is left unmapped: it mixes markets, kids' shows
+# and parties, so keywords decide.
 
 [categories."Concert"]
 keywords = [
@@ -58,7 +66,7 @@ keywords = [
 ]
 source_categories = [
     "Rock", "Pop", "Jazz", "Folk", "Metal", "Hip Hop", "Concerte", "Latino",
-    "concert",
+    "concert", "Music", "MusicEvent",
 ]
 
 [categories."Cultură"]
@@ -73,7 +81,10 @@ keywords = [
 ]
 source_categories = [
     "Clasica si Balet", "Stand-up comedy", "Teatru", "Opera", "Film", "Cinema",
-    "Spectacole", "divertisment",
+    "Spectacole", "divertisment", "Cultura", "Art & Culture", "Cultural Event",
+    "Lectures & Books",
+    # schema.org Event types (StarTickets source_category)
+    "TheaterEvent", "DanceEvent", "ComedyEvent", "ScreeningEvent", "LiteraryEvent",
 ]
 
 [categories."Sport"]
@@ -84,7 +95,7 @@ keywords = [
     "fitness", "yoga", "ciclism", "cycling", "triatlon", "triathlon",
     "campionat*", "championship", "tournament",
 ]
-source_categories = ["Sport"]
+source_categories = ["Sport", "Sports & Fitness"]
 
 [categories."Altele"]
 keywords = []

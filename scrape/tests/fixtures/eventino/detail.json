@@ -1,0 +1,33 @@
+{
+ "props": {
+  "pageProps": {
+   "event": {
+    "id": 1814,
+    "slug": "startup-a-la-cluj-december-edition",
+    "in_draft": false,
+    "is_cancelled": false,
+    "currency": "RON",
+    "ticket_types": [
+     {"id": 1799, "name": "Free registration", "price": 0, "is_active": true, "is_archived": false}
+    ],
+    "title": "Startup á la Cluj | December edition",
+    "description": "Before closing the chapter on 2026, Startup á la Cluj brings the community together under one roof. Come hear about the local startups that raised investment, the biggest ecosystem milestones of the year, and stick around for relaxed networking with the people driving Cluj's tech scene forward.\r\n\r\n📅 December 9th, 18:00\r\n📍 Founders Hive, str. 13 Septembrie nr. 12A (entry from str. Paris), Cluj-Napoca\r\n\r\n🗓️ AGENDA: \r\n\r\n18:00 | Ecosystem Overview & Updates\r\n\r\n18:15 | Cluj Startups: 2026 in review\r\nWhat we achieved this year and where we're heading next",
+    "images": ["https://themyda-bucket.s3.amazonaws.com/media/event_images/startup-a-la-cluj-december-edition/compressed_eventino.jpg"],
+    "event_images": [
+     {"image": "https://themyda-bucket.s3.amazonaws.com/media/event_images/startup-a-la-cluj-december-edition/compressed_eventino.jpg", "order": 0}
+    ],
+    "start_time": "18:00:00",
+    "end_time": "21:00:00",
+    "start_date": "2026-12-09",
+    "end_date": "2026-12-09",
+    "categories": [{"id": 4, "name": "Career & Business", "slug": "career-business"}],
+    "region": "Cluj-Napoca",
+    "address": "Strada 13 Septembrie 12A, Strada 13 Septembrie 12a",
+    "time_is_tba": false,
+    "coordinates": {"lat": 46.7756926, "long": 23.6011376},
+    "event_location_type": "physical"
+   }
+  }
+ },
+ "page": "/[slug]/[id]"
+}
