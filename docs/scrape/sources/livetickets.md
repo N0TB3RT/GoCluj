@@ -123,7 +123,7 @@ Keys seen: `id, name, start_date, end_date, ticket_count, remaining_count, seati
 | `image_url` | `IMAGE_ROOT` + `images[].path` of a Background image (detail first, then list item), ranked MEDIUM, SQUARE, ZOOM | R9 |
 | `image_url_large` | Same as `image_url` but ranked ZOOM, MEDIUM, SQUARE | R9 |
 | `source_category` | name of the first detail `item_tags` entry with `type == "Category"`, else `None` | raw hint only (R10) |
-| `categories` | not set | DATA-03 |
+| `categories` | `tagging.tag` | Set by DATA-03 tagging from title, description and `source_category` |
 
 ## 5. Rules for edge cases
 
@@ -138,7 +138,7 @@ Keys seen: `id, name, start_date, end_date, ticket_count, remaining_count, seati
 | R7 | Price 0 | Some items have `price_max == 0`, mostly club nights; meaning (free vs. no online price) unverified | `price_text = None`, so `is_free` stays `None` (unknown). Do not claim "free" |
 | R8 | Ends after midnight | `end_date` always set; parties often end 05:00 next day | Pass through unchanged. Past check uses `end_at`, so an event still running at 01:00 is kept |
 | R9 | Image | `images[].path` is relative. Verified 2026-11-10: `https://livetickets-cdn.azureedge.net/itemimages/{path}` returns 200 without token or referrer (wrong path: 404). `token` is only a cache-buster. Detail sizes: Background SQUARE/ZOOM/MEDIUM, Ticket SQUARE/REGULAR/THUMB; declared width/height are upper bounds (fit inside, not cropped), so the frontend uses `object-fit` | Background only, preferring MEDIUM, then SQUARE, ZOOM, any; never use `token`. The model keeps only absolute http(s) URLs |
-| R10 | Category | `Category` tags exist in detail `item_tags`; live run: 16 of 31 had none; values "concert" (6), "Trending events" (3), "divertisment" (2), "Evenimente recomandate" (2), "art" (1), "open bar" (1) | `source_category` = first Category name. Some values are promotional labels, not genres: DATA-03 treats it as a raw hint |
+| R10 | Category | `Category` tags exist in detail `item_tags`; live run: 16 of 31 had none; values "concert" (6), "Trending events" (3), "divertisment" (2), "Evenimente recomandate" (2), "art" (1), "open bar" (1) | `source_category` = first Category name. Some values are promotional labels, not genres: DATA-03 tagging treats it as a hint, and only whole labels listed in `source_categories` map to a category, promotional labels map to nothing |
 | R11 | Sensitive data | Detail `fb_pixel`; `item_tags` entries carry `ga_id`, `fb_pixel`, `tiktok_pixel`, `contactEmail`; `organizer.contactEmail` | The spider reads only the keys in section 4; never store, log or commit these. Fixtures were stripped (tags reduced to `id, url, name, type`, organizer to `name, url`, image `token` removed). Also not stored: `organizer_followers` |
 | R12 | HTML description | Entities, `<br />`, `&nbsp;` | Pass raw to the model (S2); do not strip in the spider |
 | R13 | Coordinates 0.0 | `lat`/`lng` 0.0 means unknown (2 of 31 in the live run) | Store `None` |
@@ -202,7 +202,7 @@ Findings from the first live run (2026-11-10), in priority order. The first thre
 | # | Finding | State | What to do |
 |---|---|---|---|
 | F1 | **City-less events are lost.** 15 of 310 list items have no city, and their detail has none either, so they cannot be confirmed as Cluj. Counted under `events/no_city`. At least two real Cluj events were lost from that day's list (one at MATTER, one "secret location" party) | To fix | Recover them by matching the list `location` against venue names seen with city Cluj-Napoca in the same run, or by `is_cluj` on the title. Add a fixture for each case. Until then, watch `no_city` in the run summary |
-| F2 | **`source_category` is unreliable.** 16 of 31 events had no Category tag, and some values are promotional labels ("Trending events", "Evenimente recomandate"), not genres (R10) | To fix | Skip the known promotional labels and take the next Category tag, or leave this to categorisation (DATA-03), which must treat the field as a raw hint |
+| F2 | **`source_category` is unreliable.** 16 of 31 events had no Category tag, and some values are promotional labels ("Trending events", "Evenimente recomandate"), not genres (R10) | Handled by DATA-03 | Tagging compares the whole label against `source_categories` in `categories.toml`; promotional labels map to nothing and the category comes from keywords on title/description |
 | F3 | **Prices differ between list and detail** (for example 35 vs 40 RON max; detail `price_min` is null). The spider uses the list values; the reason is unknown | To investigate | Compare both values with the price shown on a few event pages, then keep the source that matches |
 | F4 | The API returns XML by default; the first live run failed on this | Handled | Keep `Accept: application/json` on both requests (`JSON_HEADERS`); the tests assert it |
 | F5 | No `company` block appeared, but details carry tracking ids and organizer contact emails (R11) | Handled | The spider never reads them and the fixtures are stripped. Whenever a fixture is added or refreshed, check that `git grep -n -i -E "company|secret|token|pixel|email|password" -- scrape/tests/fixtures/livetickets` returns nothing |
