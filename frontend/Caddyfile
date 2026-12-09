@@ -1,0 +1,16 @@
+# Caddy site address comes from the DOMAIN environment variable
+# (set in docker-compose / .env, e.g. staging.gocluj.me or localhost).
+{$DOMAIN}
+
+# API requests keep their /api/... path; the backend routes include the prefix.
+handle /api/* {
+	reverse_proxy backend:8000
+}
+
+# Everything else is the static SPA; unknown paths fall back to index.html
+# so client-side routes like /evenimente/:id work on direct loads.
+handle {
+	root * /srv
+	try_files {path} /index.html
+	file_server
+}

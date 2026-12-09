@@ -51,7 +51,7 @@ test('successful empty response gets a separate empty state', () => {
 })
 
 test('feed search input initializes from q in the URL', () => {
-  const html = renderFeed(['/?q=teatru&category=Party'])
+  const html = renderFeed(['/?q=teatru&category=party'])
   assert.match(html, /<label[^>]*for="event-search"[^>]*>Caută evenimente<\/label>/)
   assert.match(html, /<input[^>]*id="event-search"[^>]*value="teatru"/)
 })
