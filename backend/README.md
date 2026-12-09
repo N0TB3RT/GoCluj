@@ -140,3 +140,32 @@ Official categories (display name → slug, in display order):
 ```
 
 Datetimes are ISO 8601 with an offset (`Z` = UTC).
+
+### Geographic filtering (`bbox`)
+
+`GET /api/events` supports an optional `bbox` query parameter for filtering events within a geographic bounding box.
+
+Format: `bbox=min_lng,min_lat,max_lng,max_lat`
+
+Example:
+
+`GET /api/events?bbox=23.55,46.75,23.63,46.80`
+
+- Coordinates are expressed in decimal degrees (WGS84).
+- Longitude must be between -180 and 180.
+- Latitude must be between -90 and 90.
+- All four coordinates must be finite numbers.
+- Minimum bounds must not exceed maximum bounds.
+- Bounding box boundaries are inclusive.
+- Invalid bounding boxes return HTTP 422.
+- Events with missing latitude or longitude are excluded when `bbox` is provided.
+- Without `bbox`, events without coordinates remain visible in the regular feed.
+- Geographic filtering can be combined with the other supported event filters using AND.
+- Pagination and ordering remain unchanged.
+- `total` represents the number of matching events before pagination.
+
+The response retains the existing `venue` structure, including `name`, `address`, `city`, `lat` and `lng`.
+
+Frontend clients using Leaflet should construct the bounding box in the following order: west, south, east, north.
+
+The parameter is documented in the OpenAPI specification (`/docs`).

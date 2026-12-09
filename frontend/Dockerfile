@@ -1,20 +1,23 @@
-FROM node:22-alpine
+# Production image: static Vite build served by Caddy, which also reverse-
+# proxies /api to the backend and obtains HTTPS certificates automatically.
 
+FROM node:22-alpine AS build
 WORKDIR /app
 
-# Copiem doar fisierele care definesc pachetele pentru un build rapid
 COPY package*.json ./
 RUN npm ci
 
-# Copiem restul codului sursă
 COPY . .
 
-# Expunem portul cerut de docker-compose
-EXPOSE 3000
+# Empty = same-origin /api requests, proxied by Caddy to the backend.
+# Set a full URL (e.g. https://api.example.com) only for a split deployment.
+ARG VITE_API_URL=""
+ENV VITE_API_URL=$VITE_API_URL
 
-# The browser uses /api; only the Vite server resolves the Docker service name.
-ENV VITE_API_URL=""
-ENV API_PROXY_TARGET=http://backend:8000
+RUN npm run build
 
-# Pornim serverul
-CMD ["npm", "run", "dev"]
+FROM caddy:2-alpine
+COPY --from=build /app/dist /srv
+COPY Caddyfile /etc/caddy/Caddyfile
+
+EXPOSE 80 443

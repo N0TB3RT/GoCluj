@@ -1,4 +1,5 @@
 from datetime import date, datetime, time, timedelta
+from math import isfinite
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
@@ -56,6 +57,36 @@ def _event_search_filter(query: str) -> ColumnElement[bool]:
     return document.op("@@")(terms)
 
 
+def _parse_bbox(bbox: str) -> tuple[float, float, float, float]:
+    try:
+        min_lng, min_lat, max_lng, max_lat = map(float, bbox.split(","))
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail="bbox must contain four numbers: min_lng,min_lat,max_lng,max_lat.",
+        ) from None
+
+    if not all(isfinite(value) for value in (min_lng, min_lat, max_lng, max_lat)):
+        raise HTTPException(
+            status_code=422,
+            detail="bbox coordinates must be finite numbers.",
+        )
+
+    if not -180 <= min_lng <= max_lng <= 180:
+        raise HTTPException(
+            status_code=422,
+            detail="bbox longitude bounds must be ordered and within [-180, 180].",
+        )
+
+    if not -90 <= min_lat <= max_lat <= 90:
+        raise HTTPException(
+            status_code=422,
+            detail="bbox latitude bounds must be ordered and within [-90, 90].",
+        )
+
+    return min_lng, min_lat, max_lng, max_lat
+
+
 def to_event_out(event: Event) -> EventOut:
     return EventOut(
         id=event.id,
@@ -99,6 +130,10 @@ def list_events(
         conditions.append(Event.categories.any(Category.slug.in_(category_slugs)))
     if filters.free is not None:
         conditions.append(Event.is_free.is_(filters.free))
+    if filters.bbox is not None:
+        min_lng, min_lat, max_lng, max_lat = _parse_bbox(filters.bbox)
+        conditions.append(Event.lng.between(min_lng, max_lng))
+        conditions.append(Event.lat.between(min_lat, max_lat))
 
     date_from, date_to = filters.date_from, filters.date_to
     if filters.when == "today":

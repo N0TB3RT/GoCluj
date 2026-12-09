@@ -337,3 +337,264 @@ def test_unknown_query_parameters_are_rejected(client, query, name):
         error["loc"] == ["query", name] and error["type"] == "extra_forbidden"
         for error in errors
     )
+
+
+def test_bbox_filters_events_by_coordinates(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event(
+            "inside",
+            title="Inside",
+            venue={"lat": 46.77, "lng": 23.59},
+        ),
+        make_event(
+            "outside",
+            title="Outside",
+            venue={"lat": 46.90, "lng": 23.59},
+        ),
+        make_event(
+            "boundary",
+            title="Boundary",
+            venue={"lat": 46.75, "lng": 23.55},
+        ),
+        make_event(
+            "missing",
+            title="Missing coordinates",
+            venue={"lat": None, "lng": None},
+        ),
+        make_event(
+            "partial",
+            title="Partial coordinates",
+            venue={"lat": 46.77, "lng": None},
+        ),
+    )
+
+    response = client.get(
+        "/api/events",
+        params={"bbox": "23.55,46.75,23.63,46.80"},
+    )
+
+    assert response.status_code == 200
+
+    page = response.json()
+
+    assert page["total"] == 2
+    assert {event["title"] for event in page["items"]} == {
+        "Inside",
+        "Boundary",
+    }
+
+
+@pytest.mark.parametrize(
+    "bbox",
+    [
+        "",
+        "23.55,46.75,23.63",
+        "23.55,46.75,23.63,46.80,10",
+        "abc,46.75,23.63,46.80",
+        "23.63,46.75,23.55,46.80",
+        "23.55,46.80,23.63,46.75",
+        "-181,46.75,23.63,46.80",
+        "23.55,46.75,181,46.80",
+        "23.55,-91,23.63,46.80",
+        "23.55,46.75,23.63,91",
+        "nan,46.75,23.63,46.80",
+        "23.55,46.75,inf,46.80",
+        "-inf,46.75,23.63,46.80",
+    ],
+)
+def test_bbox_rejects_invalid_values(client, bbox):
+    response = client.get(
+        "/api/events",
+        params={"bbox": bbox},
+    )
+
+    assert response.status_code == 422
+
+
+def test_bbox_combines_with_other_filters(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event(
+            "matching",
+            title="Matching event",
+            venue={"lat": 46.77, "lng": 23.59},
+            categories=["Party"],
+            is_free=True,
+        ),
+        make_event(
+            "paid",
+            venue={"lat": 46.77, "lng": 23.59},
+            categories=["Party"],
+            is_free=False,
+        ),
+        make_event(
+            "sport",
+            venue={"lat": 46.77, "lng": 23.59},
+            categories=["Sport"],
+            is_free=True,
+        ),
+        make_event(
+            "outside",
+            venue={"lat": 46.90, "lng": 23.59},
+            categories=["Party"],
+            is_free=True,
+        ),
+    )
+
+    response = client.get(
+        "/api/events",
+        params={
+            "bbox": "23.55,46.75,23.63,46.80",
+            "category": "party",
+            "free": "true",
+        },
+    )
+
+    assert response.status_code == 200
+
+    page = response.json()
+
+    assert page["total"] == 1
+    assert len(page["items"]) == 1
+    assert page["items"][0]["title"] == "Matching event"
+
+
+def test_bbox_pagination_and_total(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event(
+            "first",
+            title="First",
+            start_at=at(1),
+            venue={"lat": 46.77, "lng": 23.59},
+        ),
+        make_event(
+            "second",
+            title="Second",
+            start_at=at(2),
+            venue={"lat": 46.78, "lng": 23.60},
+        ),
+        make_event(
+            "third",
+            title="Third",
+            start_at=at(3),
+            venue={"lat": 46.79, "lng": 23.61},
+        ),
+        make_event(
+            "outside",
+            start_at=at(1),
+            venue={"lat": 46.90, "lng": 23.59},
+        ),
+    )
+
+    response = client.get(
+        "/api/events",
+        params={
+            "bbox": "23.55,46.75,23.63,46.80",
+            "limit": 1,
+            "offset": 1,
+        },
+    )
+
+    assert response.status_code == 200
+
+    page = response.json()
+
+    assert page["total"] == 3
+    assert page["limit"] == 1
+    assert page["offset"] == 1
+    assert len(page["items"]) == 1
+    assert page["items"][0]["title"] == "Second"
+
+
+def test_events_without_coordinates_remain_in_feed(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event(
+            "with-coordinates",
+            venue={"lat": 46.77, "lng": 23.59},
+        ),
+        make_event(
+            "without-coordinates",
+            venue={"lat": None, "lng": None},
+        ),
+    )
+
+    response = client.get("/api/events")
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 2
+
+
+def test_bbox_is_documented_in_openapi(client):
+    response = client.get("/openapi.json")
+
+    assert response.status_code == 200
+
+    parameters = response.json()["paths"]["/api/events"]["get"]["parameters"]
+
+    bbox = next(
+        parameter
+        for parameter in parameters
+        if parameter["name"] == "bbox"
+    )
+
+    assert bbox["in"] == "query"
+    assert bbox["required"] is False
+    assert "min_lng" in bbox["description"]
+
+
+def test_bbox_combines_with_search_and_date_filters(client, auth):
+    ingest(
+        client,
+        auth,
+        make_event(
+            "matching",
+            title="Concert matching",
+            start_at=at(2),
+            venue={"lat": 46.77, "lng": 23.59},
+        ),
+        make_event(
+            "wrong-search",
+            title="Workshop",
+            start_at=at(2),
+            venue={"lat": 46.77, "lng": 23.59},
+        ),
+        make_event(
+            "wrong-date",
+            title="Concert later",
+            start_at=at(10),
+            venue={"lat": 46.77, "lng": 23.59},
+        ),
+        make_event(
+            "outside",
+            title="Concert outside",
+            start_at=at(2),
+            venue={"lat": 46.90, "lng": 23.59},
+        ),
+    )
+
+    today = datetime.now(ZoneInfo("Europe/Bucharest")).date()
+
+    response = client.get(
+        "/api/events",
+        params={
+            "bbox": "23.55,46.75,23.63,46.80",
+            "q": "concert",
+            "date_from": (today + timedelta(days=1)).isoformat(),
+            "date_to": (today + timedelta(days=3)).isoformat(),
+        },
+    )
+
+    assert response.status_code == 200
+
+    page = response.json()
+
+    assert page["total"] == 1
+    assert len(page["items"]) == 1
+    assert page["items"][0]["title"] == "Concert matching"
